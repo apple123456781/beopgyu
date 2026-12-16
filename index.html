@@ -60,8 +60,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="tab" id="tab-review" data-go="review">복습함<span class="n" id="n-review"></span></button>
     <button class="tab" id="tab-notes" data-go="notes">질문 기록<span class="n" id="n-notes"></span></button>
   </nav>
-  <span class="row"><button class="btn sm" id="apibtn">API 연결하기</button><button class="btn sm" id="invbtn">초대하기</button></span>
+  <span class="row"><button class="btn sm" id="apibtn">API 연결하기</button><button class="btn sm" id="invbtn">초대하기</button><button class="btn sm pri" id="instbtn" hidden>홈 화면에 추가</button></span>
 </div></header>
+<dialog id="instdlg"><h2 style="font-size:18px">홈 화면에 추가하기</h2><ol style="margin:10px 0 0;padding-left:20px"><li>Safari 아래쪽(아이패드는 위쪽)의 공유 버튼 <b>□↑</b>을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol><p class="muted small" style="margin:10px 0 0">카톡 등 다른 앱 안에서 열었다면 먼저 Safari로 열어 주세요.</p><div class="nav"><span></span><button type="button" class="btn pri" id="instclose">확인</button></div></dialog>
 <dialog id="invdlg"><h2 style="font-size:18px">다른 사람 초대하기</h2>
 <p class="muted small" style="margin:6px 0 0">이 링크를 연 사람은 앱 암호를 따로 넣지 않아도 문제가 열립니다. 믿는 사람에게만 보내세요. 공부 기록은 각자 휴대폰에 따로 남습니다.</p>
 <label class="row small" style="margin-top:10px"><input type="checkbox" id="inv-keys"> 내 API 키도 함께 넣기 (그 사람이 쓴 요금이 내 키로 나갑니다)</label>
@@ -549,6 +550,10 @@ function invLink(){const k=keys(),j={p:k.pass};if($("#inv-keys").checked){j.c=k.
 $("#invbtn").onclick=()=>{$("#inv-keys").checked=false;invLink();$("#invshare").hidden=!navigator.share;$("#invdlg").showModal();};$("#inv-keys").onchange=invLink;$("#invclose").onclick=()=>$("#invdlg").close();
 $("#invcopy").onclick=async()=>{const t=$("#inv-link");try{await navigator.clipboard.writeText(t.value);$("#invmsg").textContent="복사했습니다. 카톡이나 문자로 보내세요.";}catch(e){t.focus();t.select();$("#invmsg").textContent="링크를 길게 눌러 복사해 주세요.";}};
 $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$("#inv-link").value}).catch(()=>{});};
+(function(){const btn=$("#instbtn"),alone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;if(alone)return;let ev=null;
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;btn.hidden=false;});window.addEventListener("appinstalled",()=>{btn.hidden=true;});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
+  btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 initDb();
