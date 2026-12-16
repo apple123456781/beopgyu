@@ -56,12 +56,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .err{color:var(--bad);font-size:14px}
 </style>
 <header class="top"><div class="top-in">
-  <div class="brand">법규 복습 시험<small>의지 225문제 · 45문제 × 5회</small></div>
-  <span class="hl"><button id="apibtn">API 연결</button><button id="invbtn">초대</button><button id="instbtn" hidden>홈 화면에 추가</button></span>
+  <div class="brand">법규 복습 시험</div>
   <nav class="tabs" aria-label="화면">
     <button class="tab" id="tab-home" data-go="home" aria-current="page">시험</button>
     <button class="tab" id="tab-review" data-go="review">복습함<span class="n" id="n-review"></span></button>
     <button class="tab" id="tab-notes" data-go="notes">질문 기록<span class="n" id="n-notes"></span></button>
+    <button class="tab" id="setbtn">설정</button>
   </nav>
 </div></header>
 <dialog id="instdlg"><h2 style="font-size:18px">홈 화면에 추가하기</h2><ol style="margin:10px 0 0;padding-left:20px"><li>Safari 아래쪽(아이패드는 위쪽)의 공유 버튼 <b>□↑</b>을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol><p class="muted small" style="margin:10px 0 0">카톡 등 다른 앱 안에서 열었다면 먼저 Safari로 열어 주세요.</p><div class="nav"><span></span><button type="button" class="btn pri" id="instclose">확인</button></div></dialog>
@@ -83,6 +83,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <label class="fld"><span class="small">받아쓰기 모델</span><input id="k-stt" autocomplete="off" autocapitalize="off"></label></details>
 <p class="small" id="apimsg" style="margin:10px 0 0"></p>
 <div class="nav"><button type="button" class="btn" id="apiclose">닫기</button><span class="row"><button type="button" class="btn" id="apitest">연결 확인</button><button class="btn pri">저장</button></span></div></form></dialog>
+<dialog id="setdlg" aria-label="설정"><h2 class="sec">설정</h2><div style="display:grid;gap:8px"><button class="btn" id="apibtn">API 연결하기</button><button class="btn" id="invbtn">초대하기</button><button class="btn pri" id="instbtn" hidden>홈 화면에 추가</button><button class="btn" id="setclose">닫기</button></div></dialog>
 
 <style>
 .home{display:grid;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
@@ -499,7 +500,7 @@ function draftOf(n){if(!S.drafts)S.drafts={};if(!S.drafts[n])S.drafts[n]={ans:{}
 const saveDraft=n=>put("draft-"+n,S.drafts[n]);
 function addMemo(id,text,n){text=text.trim();if(!text)return;const ch=chatOf(id);ch.memos=(ch.memos||[]).concat({t:text.slice(0,1000),at:now()});saveChat(id);
   const it=S.review.items[id]||{why:{}};it.set=it.set||n;it.cleared=false;it.added=it.added||now();it.why=Object.assign({},it.why,{memo:true});S.review.items[id]=it;saveReview();badges();}
-function saveMemoNow(){const ta=$("#memo");if(!ta||!curStudy)return;const t=ta.value.trim();if(!t)return;addMemo(curStudy.id,t,V.n);ta.value="";dBase="";paintMemos();}
+function saveMemoNow(){const ta=$("#memo");if(!ta||!curStudy)return;const t=ta.value.trim();if(!t)return;addMemo(curStudy.id,t,V.n);ta.value="";ta.hidden=true;dBase="";paintMemos();}
 function paintMemos(){const el=$("#memolist");if(!el||!curStudy)return;const ms=(S.chats[curStudy.id]&&S.chats[curStudy.id].memos)||[];el.textContent="";for(const m of ms){const d=document.createElement("div");d.textContent=m.t;el.appendChild(d);}}
 function wireMic(ta,mic){if(!dict){mic.hidden=true;return;}mic.hidden=false;mic.onclick=()=>{if(dictOn){dict.stop().catch(()=>{});}else{dBase=ta.value.trim();memoAuto=DT==="#memo";dict.start().catch(e=>{memoAuto=false;const x=$("#askmsg");if(x)x.textContent=e&&e.code==="no_key"?"API 연결하기에서 OpenAI 키를 넣어 주세요.":"마이크를 쓸 수 없습니다. 브라우저에서 마이크 사용을 허용해 주세요.";});}};}
 function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Math.max(V.i==null?(d.i||0):V.i,0),ids.length-1);V.i=i;d.i=i;viewSave();
@@ -511,11 +512,11 @@ function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Mat
   <div class="study"><section class="card"><div class="qhead"><span class="qno">${i+1}번</span><span class="muted small">답을 누르고, 헷갈린 선지는 오른쪽 △를 누르세요</span></div>
     <div class="stem">${esc(q.q)}</div>${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ul class="opts">${opts}</ul>
     <div class="nav"><button class="btn" id="sprev" ${i?"":"disabled"}>← 이전</button><button class="btn pri" id="snext">${i<ids.length-1?"다음 →":"마지막 문제 · 제출하기"}</button></div></section>
-  <aside class="card chat"><h2 class="sec" style="margin:0">메모</h2><div class="ask"><textarea id="memo" rows="2" placeholder="메모를 말하거나 적으세요" aria-label="메모"></textarea><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말로 메모하기">말하기</button><button class="btn pri" id="memosave">남기기</button></div>
-    <p class="muted small" id="askmsg" style="margin:0">${dict?"말하기를 누르고 말한 뒤 한 번 더 누르면 메모로 남습니다.":"메모는 채점 뒤 해설과 질문 기록에서 다시 볼 수 있습니다."}</p><div class="memos" id="memolist"></div>
+  <aside class="card chat"><div class="row"><h2 class="sec" style="margin:0 auto 0 0">메모</h2><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말로 메모하기">말하기</button><button class="btn pri" id="memosave">남기기</button></div><textarea id="memo" rows="2" hidden placeholder="메모를 적으세요" aria-label="메모" style="width:100%"></textarea>
+    <p class="muted small" id="askmsg" style="margin:0"></p><div class="memos" id="memolist"></div>
     <details><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:650">문제 번호판</summary><div class="strip">${strip}</div></details></aside></div>`;
   paintMemos();wireMic($("#memo"),$("#mic"));
-  $("#memosave").onclick=saveMemoNow;$("#memo").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();saveMemoNow();}};
+  $("#memosave").onclick=()=>{const m=$("#memo");if(m.hidden){m.hidden=false;m.focus();}else saveMemoNow();};$("#mic").addEventListener("click",()=>{$("#memo").hidden=false;});$("#memo").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();saveMemoNow();}};
   const leave=j=>{stopAll();saveMemoNow();V.i=j;saveDraft(n);render();window.scrollTo(0,0);};
   $("#sprev").onclick=()=>leave(i-1);$("#snext").onclick=()=>{if(i<ids.length-1)leave(i+1);else{$("#subbox").hidden=false;window.scrollTo(0,0);}};
   $("#subbtn").onclick=()=>{$("#subbox").hidden=!$("#subbox").hidden;};$("#subno").onclick=()=>{$("#subbox").hidden=true;};
@@ -524,7 +525,7 @@ function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Mat
 function solveTap(t){const n=V.n,ids=setIds(n),d=draftOf(n),id=ids[V.i],k=Number(t.dataset.k);
   if(t.dataset.s==="j"){stopAll();saveMemoNow();V.i=k;saveDraft(n);render();window.scrollTo(0,0);return;}
   if(t.dataset.s==="a"){if(d.ans[id]===k)delete d.ans[id];else d.ans[id]=k;}else{const c=d.conf[id]||[];const nx=c.includes(k)?c.filter(x=>x!==k):c.concat(k).sort();if(nx.length)d.conf[id]=nx;else delete d.conf[id];}
-  saveDraft(n);const keep=$("#memo")?$("#memo").value:"",y=window.scrollY,open=$("aside details")&&$("aside details").open;renderSolve();$("#memo").value=keep;if(open)$("aside details").open=true;window.scrollTo(0,y);}
+  saveDraft(n);const keep=$("#memo")?$("#memo").value:"",y=window.scrollY,open=$("aside details")&&$("aside details").open;renderSolve();$("#memo").value=keep;if(keep)$("#memo").hidden=false;if(open)$("aside details").open=true;window.scrollTo(0,y);}
 
 /* ---------- 자주 묻는 질문 ---------- */
 let askMode="";
@@ -633,8 +634,9 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
+$("#setbtn").onclick=()=>$("#setdlg").showModal();$("#setdlg").addEventListener("click",e=>{if(e.target.closest("button"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-214948";
+const APPVER="1216-215134";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
