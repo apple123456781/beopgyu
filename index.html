@@ -7,14 +7,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="법규 복습">
-<meta name="theme-color" content="#2f5bff">
+<meta name="theme-color" content="#6a3df0">
 <title>법규 복습 시험</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 레이아웃: 위 고정 머리줄 + 한 화면 작업 영역. 넓은 화면(아이패드)은 2단, 좁으면 1단. */
-:root{--bg:#f5f8ff;--surface:#fff;--ink:#0f172a;--muted:#46556e;--line:#d6e0ff;--accent:#2f5bff;--accent-ink:#fff;--soft:#e7edff;--ok:#0a8f4e;--bad:#e0362c;--warn:#c96a00;--ok-bg:#dff7e9;--bad-bg:#ffe6e3;--warn-bg:#ffefcf;--head:#2f5bff;--shadow:0 3px 14px rgba(47,91,255,.10);--font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1020;--surface:#131a2e;--ink:#eef2ff;--muted:#a7b3d2;--line:#27325a;--accent:#7f9dff;--accent-ink:#0b1020;--soft:#1c2850;--ok:#5fd69a;--bad:#ff8b7e;--warn:#f2b955;--ok-bg:#12321f;--bad-bg:#3d1b18;--warn-bg:#3a2a0c;--head:#1e3393;--shadow:0 3px 14px rgba(0,0,0,.4)}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1020;--surface:#131a2e;--ink:#eef2ff;--muted:#a7b3d2;--line:#27325a;--accent:#7f9dff;--accent-ink:#0b1020;--soft:#1c2850;--ok:#5fd69a;--bad:#ff8b7e;--warn:#f2b955;--ok-bg:#12321f;--bad-bg:#3d1b18;--warn-bg:#3a2a0c;--head:#1e3393;--shadow:0 3px 14px rgba(0,0,0,.4)}
+:root{--bg:#f7f5ff;--surface:#fff;--ink:#16121f;--muted:#5d5670;--line:#e6e0f7;--accent:#6a3df0;--accent-ink:#fff;--soft:#efe9ff;--ok:#0a8f4e;--bad:#e0362c;--warn:#c96a00;--ok-bg:#dff7e9;--bad-bg:#ffe6e3;--warn-bg:#ffefcf;--head:#fff;--shadow:0 2px 12px rgba(80,50,180,.08);--font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#110e1a;--surface:#1a1626;--ink:#f1edff;--muted:#b3aac9;--line:#2f2947;--accent:#a58bff;--accent-ink:#140f24;--soft:#2a2145;--ok:#5fd69a;--bad:#ff8b7e;--warn:#f2b955;--ok-bg:#12321f;--bad-bg:#3d1b18;--warn-bg:#3a2a0c;--head:#1a1626;--shadow:0 2px 12px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#110e1a;--surface:#1a1626;--ink:#f1edff;--muted:#b3aac9;--line:#2f2947;--accent:#a58bff;--accent-ink:#140f24;--soft:#2a2145;--ok:#5fd69a;--bad:#ff8b7e;--warn:#f2b955;--ok-bg:#12321f;--bad-bg:#3d1b18;--warn-bg:#3a2a0c;--head:#1a1626;--shadow:0 2px 12px rgba(0,0,0,.4)}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
@@ -26,18 +26,18 @@ h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
 </head>
 <body>
 <style>
-.top{position:sticky;top:0;z-index:5;background:var(--head);color:#fff;box-shadow:var(--shadow)}
+.top{position:sticky;top:0;z-index:5;background:var(--head);color:var(--ink);border-bottom:1px solid var(--line)}
 .top-in{max-width:1180px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 @media (max-width:640px){.top{position:static}.chat{top:auto}}
-.brand{font-weight:750;font-size:17px;letter-spacing:-.01em;margin-right:auto}
-.brand small{font-weight:500;color:rgba(255,255,255,.82);margin-left:6px;font-size:13px}
+.brand{color:var(--accent);font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto}
+.brand small{font-weight:500;color:var(--muted);margin-left:6px;font-size:13px}
 .tabs{display:flex;gap:4px}
-.tab{border:0;background:rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:650;color:#fff}
-.tab[aria-current="page"]{background:#fff;color:#2f5bff}
-.top .btn{border-color:transparent;color:#0f172a;background:#fff}
+.tab{border:0;background:var(--soft);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:650;color:var(--accent)}
+.tab[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.top .btn{border-color:var(--line)}
 .tab .n{font-variant-numeric:tabular-nums;font-weight:700;margin-left:4px}
 main{max-width:1180px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
-.hl{display:flex;gap:2px}.hl button{border:0;background:none;color:rgba(255,255,255,.88);font-size:13px;padding:6px 7px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hl{display:flex;gap:2px}.hl button{border:0;background:none;color:var(--muted);font-size:13px;padding:6px 7px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:640px){.tabs{flex-basis:100%}}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -154,6 +154,13 @@ h2.sec{font-size:15px;color:var(--accent);font-weight:750;margin-bottom:10px}
 .sheet{column-width:330px;column-gap:28px}
 .sheet .sq{break-inside:avoid;margin-bottom:16px}
 .sheet ol{list-style:none;margin:4px 0 0;padding:0}
+body.exam{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#b5b5b5;--accent:#000;--accent-ink:#fff;--soft:#f1f1f1;--warn:#000;--warn-bg:#e4e4e4;--shadow:none;background:#fff;color:#000}
+body.exam .top{display:none}
+body.exam .card{border-color:#000;border-radius:6px}
+body.exam .pickb,body.exam .cfb{border-width:1px;border-radius:6px}
+body.exam .sopt.sel .pickb{border:2px solid #000;background:#fff}
+body.exam .sopt.sel .mk{background:#000;color:#fff;border-radius:50%}
+body.exam .stem{font-size:1.06em;font-weight:650}
 .sopt{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0;border:0;background:none}
 .pickb{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;min-height:48px}
 .pickb .mk{font-weight:700}
@@ -567,7 +574,7 @@ ${rows}`,{cache:false,onText:({text})=>{tx.textContent=text;}});
   b.disabled=false;}
 
 /* ---------- 라우팅 ---------- */
-function render(){curStudy=null;if(!loaded)return;
+function render(){document.body.classList.toggle("exam",V.v==="solve");curStudy=null;if(!loaded)return;
   if(V.v==="sheet")renderSheet();else if(V.v==="solve")renderSolve();else if(V.v==="grade")renderGrade();else if(V.v==="result")renderResult();else if(V.v==="study")renderStudy();
   else if(V.v==="review")renderReview();else if(V.v==="rv")renderRv();else if(V.v==="notes")renderNotes();else{V={v:"home"};renderHome();}
   badges();}
