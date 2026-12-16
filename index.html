@@ -633,7 +633,10 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
+const APPVER="1216-214948";
+async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
+checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
 CL.use("sample").then(s=>{const HARD={model:"claude-fable-5-2",effort:"medium"};if(s){const w=(i,o)=>s(i,o&&o.modelTier?o:Object.assign({},HARD,o));w.json=(i,o)=>s.json(i,Object.assign({},HARD,o));w.limits=()=>s.limits();sample=w;}else{sample=null;sampleOff=true;}if(loaded&&["study","rv","notes","grade","result"].includes(V.v)&&!ctl&&!(G&&G.busy)){const ta=$("#ask");if(!ta||!ta.value)render();}});
 CL.use("downloads").then(d=>{dl=d;});
