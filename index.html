@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="법규 복습">
 <meta name="theme-color" content="#7b45f6">
-<meta name="color-scheme" content="only light">
-<meta name="supported-color-schemes" content="light only">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="darkreader-lock">
 <title>법규 복습 시험</title>
 <style>
 /* 레이아웃: 위 고정 머리줄 + 한 화면 작업 영역. 넓은 화면(아이패드)은 2단, 좁으면 1단. */
@@ -18,6 +19,8 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 button,input,textarea,select,dialog,summary{font:inherit;color:inherit}
+input,textarea,select{background:#fff;color:#2a2d34;border:1.5px solid var(--line);border-radius:12px}
+html{background:#eef0f5}
 h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -670,7 +673,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-220704";
+const APPVER="1216-220843";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
