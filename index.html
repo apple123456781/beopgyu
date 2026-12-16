@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <label class="fld"><span class="small">받아쓰기 모델</span><input id="k-stt" autocomplete="off" autocapitalize="off"></label></details>
 <p class="small" id="apimsg" style="margin:10px 0 0"></p>
 <div class="nav"><button type="button" class="btn" id="apiclose">닫기</button><span class="row"><button type="button" class="btn" id="apitest">연결 확인</button><button class="btn pri">저장</button></span></div></form></dialog>
-<dialog id="setdlg" aria-label="설정"><h2 class="sec">설정</h2><div style="display:grid;gap:8px"><button class="btn" id="apibtn">API 연결하기</button><button class="btn" id="invbtn">초대하기</button><button class="btn pri" id="instbtn" hidden>홈 화면에 추가</button><button class="btn" id="setclose">닫기</button></div></dialog>
+<dialog id="setdlg" aria-label="설정"><h2 class="sec">설정</h2><div id="setlist" style="display:grid;gap:8px"><button class="btn" id="apibtn">API 연결하기</button><button class="btn" id="invbtn">초대하기</button><button class="btn" id="updbtn">업데이트하기</button><button class="btn pri" id="instbtn" hidden>홈 화면에 추가</button><button class="btn" id="wipebtn">시험 기록 지우기</button><div id="wipebox" hidden style="display:grid;gap:8px"><p id="wipemsg" class="small" style="margin:0"></p><div class="row"><button class="btn" id="wipeno">취소</button><button class="btn" id="wipeyes" style="background:var(--bad);border-color:var(--bad);color:#fff">모두 지우기</button></div></div><button class="btn" id="setclose">닫기</button></div></dialog>
 
 <style>
 .home{display:grid;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
@@ -167,6 +167,7 @@ body.exam .stem{font-size:1.06em;font-weight:650}
 .faq{display:flex;gap:6px;flex-wrap:wrap}
 .faq .btn{background:var(--soft);border-color:transparent;color:var(--accent)}
 #pgbox{display:grid;gap:8px}#pgbox img{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+#setdlg{border:0;border-radius:20px;padding:20px;width:min(360px,92vw);color:var(--ink);background:var(--surface)}#setdlg::backdrop{background:rgba(0,0,0,.4)}#wipebox[hidden]{display:none!important}
 .sopt{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0;border:0;background:none}
 .pickb{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;min-height:48px}
 .pickb .mk{font-weight:700}
@@ -543,6 +544,16 @@ async function showPage(p){const b=$("#pgbox");if(!b)return;let im=b.querySelect
   try{const u=await pageUrl(p);im=document.createElement("img");im.dataset.p=p;im.alt="의지 "+p+"쪽";im.src=u;b.appendChild(im);}catch(e){const s=document.createElement("span");s.className="muted small";s.textContent=p+"쪽 그림을 불러오지 못했습니다.";b.appendChild(s);}}
 document.addEventListener("click",e=>{const f=e.target.closest("[data-faq]");if(f){faq(f.dataset.faq);return;}const g=e.target.closest("[data-pg]");if(g)showPage(Number(g.dataset.pg));});
 
+/* ---------- 설정 · 기록 지우기 ---------- */
+$("#setbtn").onclick=()=>{$("#wipebox").hidden=true;$("#setdlg").showModal();};$("#setclose").onclick=()=>$("#setdlg").close();
+$("#wipebtn").onclick=()=>{const a=Object.keys(S.attempts).length,r=Object.keys(S.review.items||{}).length,c=Object.keys(S.chats).length,d=Object.keys(S.drafts||{}).length;
+  $("#wipemsg").textContent=`지워지는 것: 채점 기록 ${a}회, 복습함 ${r}문제, 질문·메모가 있는 문제 ${c}개, 풀던 답 ${d}회분. 문제와 해설은 그대로 남습니다. 지우면 되돌릴 수 없습니다.`;$("#wipebox").hidden=false;};
+$("#wipeno").onclick=()=>{$("#wipebox").hidden=true;};
+$("#wipeyes").onclick=async()=>{stopAll();const ids=["review","digest"];for(let n=1;n<=5;n++)ids.push("attempt-"+n,"draft-"+n);for(const k of Object.keys(S.chats))ids.push("chat-"+k);
+  S={attempts:{},review:{items:{},at:0},chats:{},drafts:{},digest:null};try{localStorage.removeItem(LS);localStorage.removeItem(LS+"-view");}catch(e){}
+  if(db)await Promise.all(ids.map(id=>db.doc("data/users/"+uid+"/"+id).delete().catch(()=>{})));
+  $("#setdlg").close();V={v:"home"};render();badges();};
+
 /* ---------- 복습함 ---------- */
 function whyChips(w){return(w.wrong?`<span class="chip bad">오답</span>`:"")+(w.conf?`<span class="chip warn">헷갈림</span>`:"")+(w.chat?`<span class="chip">질문함</span>`:"")+(w.memo?`<span class="chip">메모</span>`:"")+(w.star?`<span class="chip">직접 담음</span>`:"");}
 function renderReview(){const ids=activeReview().sort((a,b)=>(S.review.items[b].added||0)-(S.review.items[a].added||0));
@@ -637,9 +648,10 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
-$("#setbtn").onclick=()=>$("#setdlg").showModal();$("#setdlg").addEventListener("click",e=>{if(e.target.closest("button"))$("#setdlg").close();});
+$("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
+$("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-215710";
+const APPVER="1216-215855";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
