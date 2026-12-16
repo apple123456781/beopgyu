@@ -311,7 +311,7 @@ function renderHome(){
     sets+=`<div class="card set"><span class="no">${n}회</span>${mid}<span class="acts">${acts}</span></div>`;}
   const any=Object.values(S.attempts).some(a=>a&&a.graded);
   $("#app").innerHTML=`<div class="home"><section><h2 class="sec">시험지</h2><div class="sets">${sets}</div>
-  <p class="note" style="margin-top:12px">앱에서 바로 풀거나, 받은 PDF에 풀어서 사진으로 올릴 수 있습니다. 종이에 풀 때는 답을 문제 오른쪽 네모 칸에 쓰고, 헷갈린 선지 옆에 V나 △를 표시합니다.</p>${syncNote?`<p class="err">${esc(syncNote)}</p>`:""}</section>
+  ${syncNote?`<p class="err">${esc(syncNote)}</p>`:""}</section>
   <section class="card chart"><h2 class="sec">회차별 점수</h2>${chartSVG()}${any?"":`<p class="muted small">채점한 회차의 점수가 여기에 쌓입니다.</p>`}
   <div class="row" style="margin-top:10px"><span class="chip">복습함 ${activeReview().length}문제</span><span class="chip">질문 기록 ${chatIds().length}개</span></div></section></div>`;
 }
@@ -651,7 +651,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-220224";
+const APPVER="1216-220334";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
