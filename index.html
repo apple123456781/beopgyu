@@ -8,11 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="법규 복습">
 <meta name="theme-color" content="#7b45f6">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light only">
 <title>법규 복습 시험</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 레이아웃: 위 고정 머리줄 + 한 화면 작업 영역. 넓은 화면(아이패드)은 2단, 좁으면 1단. */
-:root{color-scheme:light;--bg:#eef0f5;--surface:#fff;--ink:#2a2d34;--muted:#6d727d;--line:#e3e5ec;--accent:#7b45f6;--accent-ink:#fff;--soft:#efe8ff;--ok:#0a8f4e;--bad:#e0362c;--warn:#c96a00;--ok-bg:#dff7e9;--bad-bg:#ffe6e3;--warn-bg:#ffefcf;--head:#eef0f5;--shadow:0 6px 20px rgba(60,60,90,.06);--font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+:root{color-scheme:only light;--bg:#eef0f5;--surface:#fff;--ink:#2a2d34;--muted:#6d727d;--line:#e3e5ec;--accent:#7b45f6;--accent-ink:#fff;--soft:#efe8ff;--ok:#0a8f4e;--bad:#e0362c;--warn:#c96a00;--ok-bg:#dff7e9;--bad-bg:#ffe6e3;--warn-bg:#ffefcf;--head:#eef0f5;--shadow:0 6px 20px rgba(60,60,90,.06);--font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
@@ -154,7 +156,8 @@ h2.sec{font-size:17px;color:var(--ink);font-weight:750;margin-bottom:10px}
 .sheet{column-width:330px;column-gap:28px}
 .sheet .sq{break-inside:avoid;margin-bottom:16px}
 .sheet ol{list-style:none;margin:4px 0 0;padding:0}
-body.exam{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#b5b5b5;--accent:#000;--accent-ink:#fff;--soft:#f1f1f1;--warn:#000;--warn-bg:#e4e4e4;--shadow:none;background:#fff;color:#000}
+@media (prefers-color-scheme:dark){:root{color-scheme:only light}html,body{background:#eef0f5;color:#2a2d34}body.exam{background:#fff;color:#000}}
+body.exam{color-scheme:only light;--bg:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#b5b5b5;--accent:#000;--accent-ink:#fff;--soft:#f1f1f1;--warn:#000;--warn-bg:#e4e4e4;--shadow:none;background:#fff;color:#000}
 body.exam .top{display:none}
 body.exam .card{border-color:#000;border-radius:6px}
 body.exam .pickb,body.exam .cfb{border-width:1px;border-radius:6px}
@@ -636,7 +639,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setbtn").onclick=()=>$("#setdlg").showModal();$("#setdlg").addEventListener("click",e=>{if(e.target.closest("button"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-215134";
+const APPVER="1216-215710";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
