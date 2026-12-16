@@ -186,14 +186,16 @@ body:has(.study .nav) .top{display:none}
 .study .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);flex-wrap:nowrap}
 .study .nav .btn{flex:1}
 .pick{padding:16px 2px}.pick b{font-size:18px}.set .acts .btn{min-height:50px;font-size:15px}.set.card{padding:16px}
-body.atmenu main{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:16px;overflow-x:hidden}
-body.atmenu .menu{max-width:none}body.atmenu .mt{height:auto;aspect-ratio:1/1}
+body.atmenu main{min-height:100dvh;display:flex;flex-direction:column;padding:20px 16px 16px;overflow-x:hidden}
+body.atmenu .menu{max-width:none}body.atmenu .mt{height:128px}
+.mart{flex:1;min-height:0;max-height:46dvh;margin:auto}
 body.exam .card{border:0;padding:0;box-shadow:none;border-radius:0}
 body.exam .study{gap:10px}
 body.exam .pickb{padding:8px 11px;min-height:44px}
 body.exam #app>.row:first-child{position:sticky;top:0;background:#fff;z-index:5;padding:6px 0;margin-bottom:6px!important}
 }
 .mtitle{font-size:24px;margin:0 4px 18px}
+.mart{display:block;width:min(100%,320px);height:auto;margin:20px auto 0}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:560px;box-sizing:border-box}
 .mt{border:0;border-radius:24px;background:var(--surface);box-shadow:var(--shadow);min-width:0;width:100%;height:150px;display:grid;grid-template-rows:1fr auto auto;justify-items:start;gap:2px;padding:20px;cursor:pointer;text-align:left}
 .mt svg{color:var(--accent)}.mt:first-child svg{color:#fff}.mt b{font-size:20px}.mt span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
@@ -600,7 +602,7 @@ function renderMenu(){const g=Object.keys(S.attempts).filter(n=>S.attempts[n]&&S
   <button type="button" class="mt" data-go="home"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg><b>시험</b><span>${g} / 5회</span></button>
   <button type="button" class="mt" data-go="review"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><b>복습함</b><span>${r}문제</span></button>
   <button type="button" class="mt" data-go="notes"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><b>질문 기록</b><span>${c}개</span></button>
-  <button type="button" class="mt" id="menuset"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><b>설정</b><span>&nbsp;</span></button></div>`;
+  <button type="button" class="mt" id="menuset"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><b>설정</b><span>&nbsp;</span></button></div><svg class="mart" viewBox="0 0 320 260" role="img" aria-label="학사모를 쓴 책 캐릭터"><ellipse cx="160" cy="236" rx="86" ry="10" fill="#dcdfe9"/><g transform="rotate(-4 160 150)"><rect x="84" y="82" width="152" height="150" rx="22" fill="#6a37e0"/><rect x="96" y="76" width="146" height="150" rx="20" fill="#fff"/><rect x="90" y="70" width="146" height="150" rx="20" fill="#cdbfff"/><rect x="90" y="70" width="22" height="150" rx="11" fill="#7b45f6"/><circle cx="146" cy="140" r="7" fill="#2a2d34"/><circle cx="196" cy="140" r="7" fill="#2a2d34"/><circle cx="148.500" cy="137.500" r="2.200" fill="#fff"/><circle cx="198.500" cy="137.500" r="2.200" fill="#fff"/><ellipse cx="132" cy="158" rx="10" ry="6" fill="#ff9fb6" opacity=".7"/><ellipse cx="210" cy="158" rx="10" ry="6" fill="#ff9fb6" opacity=".7"/><path d="M158 156q13 14 26 0" fill="none" stroke="#2a2d34" stroke-width="4" stroke-linecap="round"/><path d="M104 62l64-26 64 26-64 26z" fill="#2a2d34"/><path d="M134 76v16q34 16 68 0V76l-34 14z" fill="#3a3d46"/><path d="M232 62v30" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/><circle cx="232" cy="96" r="6" fill="#ffb020"/></g><g transform="rotate(24 268 170)"><rect x="260" y="120" width="16" height="74" rx="4" fill="#ffb020"/><path d="M260 194h16l-8 16z" fill="#ffe1a6"/><path d="M265 204h6l-3 6z" fill="#2a2d34"/><rect x="260" y="112" width="16" height="12" rx="4" fill="#ff9fb6"/></g><path d="M48 96l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffb020"/><path d="M282 54l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#7b45f6"/><circle cx="62" cy="176" r="5" fill="#cdbfff"/><circle cx="286" cy="226" r="4" fill="#ffb020"/></svg>`;
   $("#menuset").onclick=()=>$("#setbtn").click();}
 
 /* ---------- 메모 고치기·지우기, 말하기 취소 ---------- */
@@ -716,7 +718,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-223247";
+const APPVER="1216-223434";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
