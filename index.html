@@ -60,8 +60,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="tab" id="tab-review" data-go="review">복습함<span class="n" id="n-review"></span></button>
     <button class="tab" id="tab-notes" data-go="notes">질문 기록<span class="n" id="n-notes"></span></button>
   </nav>
-  <button class="btn sm" id="apibtn">API 연결하기</button>
+  <span class="row"><button class="btn sm" id="apibtn">API 연결하기</button><button class="btn sm" id="invbtn">초대하기</button></span>
 </div></header>
+<dialog id="invdlg"><h2 style="font-size:18px">다른 사람 초대하기</h2>
+<p class="muted small" style="margin:6px 0 0">이 링크를 연 사람은 앱 암호를 따로 넣지 않아도 문제가 열립니다. 믿는 사람에게만 보내세요. 공부 기록은 각자 휴대폰에 따로 남습니다.</p>
+<label class="row small" style="margin-top:10px"><input type="checkbox" id="inv-keys"> 내 API 키도 함께 넣기 (그 사람이 쓴 요금이 내 키로 나갑니다)</label>
+<textarea class="dump" id="inv-link" readonly style="min-height:110px;margin-top:10px" aria-label="초대 링크"></textarea>
+<p class="small" id="invmsg" style="margin:8px 0 0"></p>
+<div class="nav"><button type="button" class="btn" id="invclose">닫기</button><span class="row"><button type="button" class="btn" id="invshare" hidden>공유</button><button type="button" class="btn pri" id="invcopy">링크 복사</button></span></div></dialog>
 <dialog id="apidlg"><form id="apiform"><h2 style="font-size:18px">API 연결하기</h2>
 <p class="muted small" style="margin:6px 0 0">키와 암호는 이 기기에만 저장됩니다. 해설·채점은 Claude가, 말 받아쓰기는 OpenAI가 맡습니다.</p>
 <label class="fld"><span class="small">앱 암호 (문제를 여는 암호)</span><input id="k-pass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -538,6 +544,11 @@ function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
 $("#apitest").onclick=async()=>{readApi();const m=$("#apimsg");if(!sample){m.textContent="Claude API 키를 넣어 주세요.";return;}m.textContent="확인하는 중입니다.";try{await sample("한 단어로만 답하세요: 확인");m.textContent="Claude 연결됨."+(keys().openai?" OpenAI 키는 말하기를 처음 쓸 때 확인됩니다.":" OpenAI 키가 없어 말하기는 꺼져 있습니다.");}catch(x){m.textContent=aiMsg(x)||"연결하지 못했습니다.";}};
+(function(){const m=/^#join=(.+)$/.exec(location.hash);if(!m)return;try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));const k=keys();localStorage.setItem(KEYS_LS,JSON.stringify(Object.assign(k,{pass:j.p||k.pass,claude:j.c||k.claude,openai:j.o||k.openai})));}catch(e){}history.replaceState(null,"",location.pathname);})();
+function invLink(){const k=keys(),j={p:k.pass};if($("#inv-keys").checked){j.c=k.claude;j.o=k.openai;}const b=btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");$("#inv-link").value=location.origin+location.pathname+"#join="+b;$("#invmsg").textContent=k.pass?"":"먼저 API 연결하기에서 앱 암호를 넣어 주세요.";}
+$("#invbtn").onclick=()=>{$("#inv-keys").checked=false;invLink();$("#invshare").hidden=!navigator.share;$("#invdlg").showModal();};$("#inv-keys").onchange=invLink;$("#invclose").onclick=()=>$("#invdlg").close();
+$("#invcopy").onclick=async()=>{const t=$("#inv-link");try{await navigator.clipboard.writeText(t.value);$("#invmsg").textContent="복사했습니다. 카톡이나 문자로 보내세요.";}catch(e){t.focus();t.select();$("#invmsg").textContent="링크를 길게 눌러 복사해 주세요.";}};
+$("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$("#inv-link").value}).catch(()=>{});};
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 initDb();
