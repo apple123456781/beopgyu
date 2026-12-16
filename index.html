@@ -201,6 +201,8 @@ body.exam #app>.row:first-child{position:sticky;top:0;background:#fff;z-index:5;
 .mt svg{color:var(--accent)}.mt:first-child svg{color:#fff}.mt b{font-size:20px}.mt span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .mt:first-child{background:var(--accent);color:var(--accent-ink)}.mt:first-child span{color:rgba(255,255,255,.85)}
 body.atmenu .top{display:none}
+#timer{font-variant-numeric:tabular-nums;font-size:15px;padding:3px 10px}#timer.over{color:var(--bad);border-color:var(--bad)}
+#talkbtn{color:#b5b5b5;min-width:38px;padding:5px 8px}#talkbtn[aria-pressed="true"]{color:#e0362c}#talkbtn.live{background:#ffe6e3;border-color:#e0362c}
 #setdlg{border:0;border-radius:20px;padding:20px;width:min(360px,92vw);color:var(--ink);background:var(--surface)}#setdlg::backdrop{background:rgba(0,0,0,.4)}#wipebox[hidden]{display:none!important}
 .sopt{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0;border:0;background:none}
 .pickb{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;min-height:48px}
@@ -319,7 +321,7 @@ const setIds=n=>SETS[n-1]||[];
 function stat(a,qid){const q=Q[qid],my=a.ans[qid]||0,cf=(a.conf[qid]||[]);return{my,cf,right:my===q.ans,conf:cf.length>0};}
 function score(a,ids){let s=0;for(const id of ids)if(a.ans[id]===Q[id].ans)s++;return s;}
 function activeReview(){return Object.keys(S.review.items).filter(k=>!S.review.items[k].cleared).map(Number);}
-function chatIds(){return Object.keys(S.chats).filter(k=>(S.chats[k].msgs||[]).length>0||(S.chats[k].memos||[]).length>0).map(Number);}
+function chatIds(){return Object.keys(S.chats).filter(k=>(S.chats[k].msgs||[]).length>0||(S.chats[k].memos||[]).length>0||!!S.chats[k].talk).map(Number);}
 function badges(){const r=activeReview().length,c=chatIds().length;$("#n-review").textContent=r?r:"";$("#n-notes").textContent=c?c:"";
   for(const t of document.querySelectorAll(".tab")){const on=(t.dataset.go===V.v)||(t.dataset.go==="home"&&!["review","notes","rv","menu"].includes(V.v))||(t.dataset.go==="review"&&V.v==="rv");if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");}}
 function go(v){V=v;viewSave();render();window.scrollTo(0,0);}
@@ -423,7 +425,7 @@ async function readMarks(){if(G.busy||!sample)return;G.busy=true;G.msg="파일�
   }catch(e){G.msg=aiMsg(e)||"읽기를 멈췄습니다.";if(e&&e.code==="images_unavailable")imgOff=true;if(!(e&&e.code))G.msg="파일을 열 수 없습니다. PDF가 안 열리면 쪽별로 사진(스크린샷)을 올려 주세요.";}
   G.busy=false;renderGrade();}
 function confirmGrade(){const n=G.n,ids=setIds(n),old=S.attempts[n];
-  const a={ans:{},conf:{},dk:Object.assign({},G.dk||(old&&old.dk)||{}),done:(old&&old.done)||{},pos:0,graded:now(),comment:"",at:0};
+  const a={ans:{},conf:{},dk:Object.assign({},G.dk||(old&&old.dk)||{}),done:(old&&old.done)||{},said:G.said||(old&&old.said)||{},note:G.said?{}:((old&&old.note)||{}),spent:G.spent||(old&&old.spent)||{},el:G.el||(old&&old.el)||0,pos:0,graded:now(),comment:"",at:0};
   for(const id of ids){if(G.ans[id])a.ans[id]=G.ans[id];if(G.conf[id]&&G.conf[id].length)a.conf[id]=G.conf[id];}
   S.attempts[n]=a;saveAttempt(n);
   for(const id of ids){const st=stat(a,id);if(!st.right||st.conf||a.dk[id]){const it=S.review.items[id]||{why:{}};it.set=n;it.cleared=false;it.added=now();it.why=Object.assign({},it.why,{wrong:!st.right,conf:st.conf,dk:!!a.dk[id]});S.review.items[id]=it;}}
@@ -433,15 +435,21 @@ function confirmGrade(){const n=G.n,ids=setIds(n),old=S.attempts[n];
 function lawRows(a,ids){const m={};for(const id of ids){const l=Q[id].law;m[l]=m[l]||[0,0];m[l][1]++;if(a.ans[id]===Q[id].ans)m[l][0]++;}return m;}
 function fallbackComment(a,ids){const m=lawRows(a,ids);const weak=Object.keys(m).filter(l=>m[l][0]<m[l][1]).sort((x,y)=>(m[x][0]/m[x][1])-(m[y][0]/m[y][1])).slice(0,3);
   const cf=ids.filter(id=>(a.conf[id]||[]).length).length;let t=weak.length?"많이 틀린 법: "+weak.map(l=>`${l} ${m[l][0]}/${m[l][1]}`).join(", "):"틀린 문제가 없습니다.";if(cf)t+=`\n헷갈림 표시 ${cf}문제는 맞았더라도 해설을 확인하세요.`;return t;}
-async function makeComment(n){const a=S.attempts[n],ids=setIds(n);if(!sample||sampleOff||a.comment)return;const el=$("#cmt");if(el)el.textContent="취약 부분을 정리하는 중입니다.";
+async function makeComment(n){const a=S.attempts[n],ids=setIds(n);if(!sample||sampleOff||a.comment)return;const el=$("#cmt");if(el)el.textContent="총평을 쓰는 중입니다.";await talkNotes(n);const notes=ids.filter(id=>a.note&&a.note[id]).map(id=>`- [${Q[id].ch}] ${Q[id].q}\n${a.note[id]}`).join("\n").slice(0,9000);const slow=ids.filter(id=>(a.spent&&a.spent[id]||0)>90000).map(id=>`${Q[id].ch}(${fmt(a.spent[id])})`).slice(0,10).join(", ");
   const rows=ids.map(id=>{const st=stat(a,id),q=Q[id];if(st.right&&!st.conf)return null;return`- [${q.ch}] ${st.right?"맞음":"틀림"}${st.conf?"·헷갈림":""} | ${q.q} | 핵심: ${q.pt}`;}).filter(Boolean).join("\n");
-  if(!rows){a.comment="틀리거나 헷갈린 문제가 없습니다. 다음 회차로 넘어가도 좋습니다.";saveAttempt(n);if(el)el.textContent=a.comment;return;}
+  if(!rows&&!notes){a.comment="틀리거나 헷갈린 문제가 없습니다. 다음 회차로 넘어가도 좋습니다.";saveAttempt(n);if(el)el.textContent=a.comment;return;}
   try{const r=await sample(`한의사 국가고시 보건의약관계법규 복습 시험 ${n}회 결과입니다. 점수 ${score(a,ids)}/${TOTAL}.
-아래는 틀리거나 헷갈렸다고 표시한 문제입니다. 이 학생의 취약한 부분을 한국어로 짚어 주세요.
-규칙: 6줄 이내, 한 줄에 한 가지, 줄마다 60자 이내. 어떤 유형(주체, 기간·숫자, 벌칙 수준, 정의 구분 등)에서 틀리는지와 무엇을 묶어서 다시 봐야 하는지를 구체적으로. 인사말·칭찬·머리말·기호 장식 없이 본문만. 아래 자료에 없는 법 조문 내용은 새로 지어내지 마세요.
+아래는 틀리거나 헷갈렸다고 표시한 문제와, 학생이 풀면서 중얼거린 말을 문제별로 정리한 기록, 걸린 시간입니다. 이 셋을 모두 반영해 총평을 한국어로 써 주세요.
+규칙: 15~20줄, 한 줄에 한 가지, 줄마다 70자 이내. 순서: 전체 인상 1~2줄 → 취약 유형 → 풀면서 한 말에서 드러난 사고 습관(맞혔지만 근거가 틀린 것, 반복되는 혼동, 스스로 잘 설명한 것) → 시간 쓰임 → 다음에 묶어서 볼 것. 말 기록이 없으면 그 부분은 건너뜁니다. 어떤 유형(주체, 기간·숫자, 벌칙 수준, 정의 구분 등)에서 틀리는지와 무엇을 묶어서 다시 봐야 하는지를 구체적으로. 인사말·칭찬·머리말·기호 장식 없이 본문만. 아래 자료에 없는 법 조문 내용은 새로 지어내지 마세요.
 
-${rows}`,{onText:({text})=>{const e=$("#cmt");if(e)e.textContent=text;}});
-    a.comment=r.text.split("\n").filter(s=>s.trim()).slice(0,6).join("\n");saveAttempt(n);const e=$("#cmt");if(e)e.textContent=a.comment;
+[틀리거나 헷갈린 문제]
+${rows||"없음"}
+
+[풀면서 한 말 정리]
+${notes||"없음"}
+
+[시간] 전체 ${fmt(a.el||0)} / 45:00${slow?" · 1분 30초 넘게 걸린 문제: "+slow:""}`,{onText:({text})=>{const e=$("#cmt");if(e)e.textContent=text;}});
+    a.comment=r.text.split("\n").filter(s=>s.trim()).slice(0,20).join("\n");saveAttempt(n);const e=$("#cmt");if(e)e.textContent=a.comment;
   }catch(e){const m=aiMsg(e);const x=$("#cmt");if(x)x.textContent=fallbackComment(a,ids)+(m?"\n("+m+")":"");}}
 function renderResult(){const n=V.n,a=S.attempts[n];if(!a){go({v:"home"});return;}const ids=setIds(n),sc=score(a,ids),m=lawRows(a,ids);
   const wrong=ids.filter(id=>a.ans[id]!==Q[id].ans).length,cf=ids.filter(id=>(a.conf[id]||[]).length).length;
@@ -453,7 +461,7 @@ function renderResult(){const n=V.n,a=S.attempts[n];if(!a){go({v:"home"});return
     <div class="nav"><button class="btn" data-act="study" data-n="${n}" data-f="focus" ${wrong+cf?"":"disabled"}>틀린·헷갈린 것만 공부</button><button class="btn pri" data-act="study" data-n="${n}">해설 공부 시작</button></div></section>
   <section class="card"><h2 class="sec">법별 정답 수</h2><table class="laws">${Object.keys(m).map(l=>`<tr><td>${esc(l)}</td><td>${m[l][0]} / ${m[l][1]}</td></tr>`).join("")}</table>
     <div class="chart" style="margin-top:14px">${chartSVG()}</div></section></div>`;
-  const b=$("#cmtbtn");if(b)b.onclick=()=>{b.remove();makeComment(n);};
+  const b=$("#cmtbtn");if(b)b.onclick=()=>{b.remove();makeComment(n);};if(b&&!a.comment&&sample&&!sampleOff)b.click();
 }
 
 /* ---------- 해설 ---------- */
@@ -473,7 +481,7 @@ function ctxText(q,my,cf){const same=Object.values(Q).filter(x=>x.law===q.law&&x
 ${q.opts.map((o,i)=>`${i+1}) ${o} → ${q.ex[i]}`).join("\n")}
 [정답] ${q.ans}번  [핵심] ${q.pt}${(q.pg||[]).length?"  [교재 쪽] 의지 "+q.pg.join(", ")+"쪽":""}
 [학생의 답] ${my?my+"번":"안 씀"}${cf.length?"  [헷갈렸다고 표시한 선지] "+cf.join(", ")+"번":""}${Object.values(S.attempts).some(a=>a&&a.dk&&a.dk[q.id])?"  [학생이 문제 자체를 잘 모르겠다고 표시함 — 기초 개념부터 설명]":""}
-${(S.chats[q.id]&&(S.chats[q.id].memos||[]).length)?"[학생이 문제를 풀면서 남긴 메모] "+S.chats[q.id].memos.map(m=>m.t).join(" / ")+"\n":""}[같은 법의 교재 요점]
+${(S.chats[q.id]&&(S.chats[q.id].memos||[]).length)?"[학생이 문제를 풀면서 남긴 메모] "+S.chats[q.id].memos.map(m=>m.t).join(" / ")+"\n":""}${(()=>{const A=saidOf(q.id);if(!A)return"";return"[학생이 이 문제를 풀면서 한 말"+(A.spent&&A.spent[q.id]?" · 걸린 시간 "+fmt(A.spent[q.id]):"")+"] "+((A.note&&A.note[q.id])||A.said[q.id]).slice(0,900)+"\n";})()}[같은 법의 교재 요점]
 ${same}`;}
 let ctl=null,curStudy=null;
 function listFor(n,f){const a=S.attempts[n],ids=setIds(n);return f==="focus"?ids.filter(id=>{const s=stat(a,id);return!s.right||s.conf;}):ids;}
@@ -486,13 +494,13 @@ function renderStudy(){const n=V.n,a=S.attempts[n];if(!a){go({v:"home"});return;
       <button class="btn sm" id="star" style="margin-left:auto">${inRev?"복습함에서 빼기":"복습함에 담기"}</button></div>
     ${explHTML(q,st.my,st.cf,true)}
     <div class="focus" id="focus" ${need||ch.focus?"":"hidden"}><h3>집중 해설</h3><div id="focustx">${esc(ch.focus||"")}</div>${!ch.focus&&sample&&!sampleOff?`<button class="btn sm" id="focusbtn">틀린 이유 더 자세히</button>`:""}</div>
-    <h3 id="memohead" class="small" style="margin:12px 0 0" hidden>메모</h3><div class="memos" id="memolist"></div>
+    ${a.said&&a.said[id]?`<div class="focus"><h3>풀면서 한 말${a.spent&&a.spent[id]?" · "+fmt(a.spent[id]):""}</h3><div id="notetx" style="white-space:pre-wrap">${esc((a.note&&a.note[id])||(sample&&!sampleOff?"정리하는 중입니다.":a.said[id]))}</div><details style="margin-top:6px"><summary class="small" style="cursor:pointer">받아쓴 원문</summary><p class="small" style="white-space:pre-wrap;margin:6px 0">${esc(a.said[id])}</p><button type="button" class="btn sm" data-delsaid="${id}">이 기록 지우기</button></details></div>`:""}<h3 id="memohead" class="small" style="margin:12px 0 0" hidden>메모</h3><div class="memos" id="memolist"></div>
     <div class="nav"><button class="btn" id="prev" ${i?"":"disabled"}>← 이전</button><button class="btn pri" id="ok">${i<list.length-1?"OK, 다음 문제":"OK, 마치기"}</button></div></section>
   <aside class="card chat"><h2 class="sec" style="margin:0">이 문제 질문하기</h2><div class="log" id="log"></div>
 <div class="faq" role="group" aria-label="자주 묻는 질문"><button type="button" class="btn sm" data-faq="page">몇 쪽 봐야 해?</button><button type="button" class="btn sm" data-faq="detail">선지별로 더 자세히</button><button type="button" class="btn sm" data-faq="insight">인사이트</button></div><div id="pgbox"></div>
     <div class="ask"><textarea id="ask" rows="2" placeholder="질문이나 메모를 말하거나 적으세요" aria-label="질문 또는 메모"></textarea><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말하기">말하기</button><button class="btn sm" id="miccancel" hidden>취소</button><button class="btn" id="askmemo">메모</button><button class="btn pri" id="send">질문</button></div>
     <p class="muted small" id="askmsg" style="margin:0">${sample&&!sampleOff?(dict?"":"말하기는 API 연결하기에서 OpenAI 키를 넣으면 켜집니다."):"API 연결하기에서 Claude 키를 넣으면 질문할 수 있습니다."}</p></aside></div>`;
-  paintLog();wireAsk();
+  paintLog();wireAsk();paintMemos();if(a.said&&a.said[id]&&!(a.note&&a.note[id]))talkNote1(n,id);
   $("#star").onclick=()=>{const it=S.review.items[id];if(it&&!it.cleared){it.cleared=true;}else{S.review.items[id]=Object.assign({why:{}},it,{set:n,cleared:false,added:now()});S.review.items[id].why.star=true;}saveReview();badges();$("#star").textContent=(S.review.items[id]&&!S.review.items[id].cleared)?"복습함에서 빼기":"복습함에 담기";};
   $("#prev").onclick=()=>{stopAll();V.i=i-1;go(V);};
   $("#ok").onclick=()=>{stopAll();a.done=a.done||{};a.done[id]=1;a.pos=i;saveAttempt(n);summarize(id);if(i<list.length-1){V.i=i+1;go(V);}else go({v:"home"});};
@@ -548,12 +556,12 @@ function addMemo(id,text,n){text=text.trim();if(!text)return;const ch=chatOf(id)
   const it=S.review.items[id]||{why:{}};it.set=it.set||n;it.cleared=false;it.added=it.added||now();it.why=Object.assign({},it.why,{memo:true});S.review.items[id]=it;saveReview();badges();}
 function saveMemoNow(){const ta=$("#memo");if(!ta||!curStudy)return;const t=ta.value.trim();if(!t)return;addMemo(curStudy.id,t,V.n);ta.value="";ta.hidden=true;dBase="";paintMemos();}
 function paintMemos(){const el=$("#memolist");if(!el||!curStudy)return;const ms=(S.chats[curStudy.id]&&S.chats[curStudy.id].memos)||[];el.textContent="";ms.forEach((m,i)=>{const d=document.createElement("div"),sp=document.createElement("span");sp.textContent=m.t;d.appendChild(sp);for(const [k,lab,tx] of [["me","메모 고치기","✎"],["md","메모 지우기","✕"]]){const b=document.createElement("button");b.type="button";b.className="mb";b.dataset[k]=i;b.setAttribute("aria-label",lab);b.textContent=tx;d.appendChild(b);}el.appendChild(d);});const hd=$("#memohead");if(hd)hd.hidden=!ms.length;}
-function wireMic(ta,mic){if(!dict){mic.hidden=true;return;}mic.hidden=false;mic.onclick=()=>{if(dictOn){dict.stop().catch(()=>{});}else{dBase=ta.value.trim();dPrev=ta.value;dictCancel=false;memoAuto=DT==="#memo";dict.start().catch(e=>{memoAuto=false;const x=$("#askmsg");if(x)x.textContent=e&&e.code==="no_key"?"API 연결하기에서 OpenAI 키를 넣어 주세요.":"마이크를 쓸 수 없습니다. 브라우저에서 마이크 사용을 허용해 주세요.";});}};}
+function wireMic(ta,mic){if(!dict){mic.hidden=true;return;}mic.hidden=false;mic.onclick=()=>{if(dictOn){dict.stop().catch(()=>{});}else{talkEnd();dBase=ta.value.trim();dPrev=ta.value;dictCancel=false;memoAuto=DT==="#memo";dict.start().catch(e=>{memoAuto=false;const x=$("#askmsg");if(x)x.textContent=e&&e.code==="no_key"?"API 연결하기에서 OpenAI 키를 넣어 주세요.":"마이크를 쓸 수 없습니다. 브라우저에서 마이크 사용을 허용해 주세요.";});}};}
 function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Math.max(V.i==null?(d.i||0):V.i,0),ids.length-1);V.i=i;d.i=i;viewSave();
   const id=ids[i],q=Q[id],my=d.ans[id]||0,cf=d.conf[id]||[],filled=ids.filter(x=>d.ans[x]).length;curStudy={id,my,cf,mode:"solve"};DT="#memo";
   const opts=q.opts.map((t,k)=>`<li class="opt sopt ${my===k+1?"sel":""}"><button type="button" class="pickb" data-s="a" data-k="${k+1}" aria-pressed="${my===k+1}"><span class="mk">${C[k]}</span><span>${esc(t)}</span></button><button type="button" class="cfb" data-s="c" data-k="${k+1}" aria-pressed="${cf.includes(k+1)}" aria-label="${k+1}번 선지 헷갈림 표시">△</button></li>`).join("");
   const strip=ids.map((x,j)=>`<button type="button" class="nb ${d.ans[x]?"on":""} ${j===i?"cur":""} ${(d.conf[x]||[]).length||(d.dk&&d.dk[x])?"cf":""}" data-s="j" data-k="${j}" aria-label="${j+1}번으로">${j+1}</button>`).join("");
-  $("#app").innerHTML=`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-go="home">← 시험 목록</button><span class="muted">${n}회 풀기</span><span class="chip" style="margin-left:auto">답 ${filled} / ${TOTAL}</span><button class="btn sm pri" id="subbtn">제출하고 채점</button></div>
+  $("#app").innerHTML=`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-go="home">← 목록</button><span class="chip" id="timer" aria-label="남은 시간">45:00</span><button type="button" class="btn sm" id="talkbtn" hidden aria-pressed="false" aria-label="풀면서 말하기 녹음">●</button><span class="chip" style="margin-left:auto">${filled} / ${TOTAL}</span><button class="btn sm pri" id="subbtn">제출</button></div>
   <div id="subbox" class="card" hidden style="margin-bottom:12px"><p style="margin:0 0 10px">${filled<TOTAL?`아직 안 푼 문제가 ${TOTAL-filled}개 있습니다. 안 푼 문제는 오답으로 채점됩니다. `:""}제출하면 바로 채점하고 해설을 볼 수 있습니다.</p><div class="row"><button class="btn" id="subno">계속 풀기</button><button class="btn pri" id="subyes">제출</button></div></div>
   <div class="study"><section class="card"><div class="qhead"><span class="qno">${i+1}번</span><button type="button" class="cfb qdk" data-s="q" aria-pressed="${!!(d.dk&&d.dk[id])}">△ 모르겠음</button></div>
     <div class="stem">${esc(q.q)}</div>${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ul class="opts">${opts}</ul>
@@ -561,12 +569,12 @@ function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Mat
   <aside class="card chat"><div class="row"><h2 class="sec" style="margin:0 auto 0 0">메모</h2><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말로 메모하기">말하기</button><button class="btn sm" id="miccancel" hidden>취소</button><button class="btn pri" id="memosave">남기기</button></div><textarea id="memo" rows="2" hidden placeholder="메모를 적으세요" aria-label="메모" style="width:100%"></textarea>
     <p class="muted small" id="askmsg" style="margin:0"></p><div class="memos" id="memolist"></div>
     <details><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:700">문제 번호판</summary><div class="strip">${strip}</div></details></aside></div>`;
-  paintMemos();wireMic($("#memo"),$("#mic"));
+  paintMemos();wireMic($("#memo"),$("#mic"));paintTimer();paintRec(talk.id===id);tickStart();talkSwitch(id);
   $("#memosave").onclick=()=>{const m=$("#memo");if(m.hidden){m.hidden=false;m.focus();}else saveMemoNow();};$("#mic").addEventListener("click",()=>{$("#memo").hidden=false;});$("#memo").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();saveMemoNow();}};
   const leave=j=>{stopAll();saveMemoNow();V.i=j;saveDraft(n);render();window.scrollTo(0,0);};
   $("#sprev").onclick=()=>leave(i-1);$("#snext").onclick=()=>{if(i<ids.length-1)leave(i+1);else{$("#subbox").hidden=false;window.scrollTo(0,0);}};
   $("#subbtn").onclick=()=>{$("#subbox").hidden=!$("#subbox").hidden;};$("#subno").onclick=()=>{$("#subbox").hidden=true;};
-  $("#subyes").onclick=()=>{stopAll();saveMemoNow();G={n,ans:Object.assign({},d.ans),conf:JSON.parse(JSON.stringify(d.conf)),dk:Object.assign({},d.dk||{}),unsure:{},open:{}};delete S.drafts[n];if(db)db.doc("data/users/"+uid+"/draft-"+n).delete().catch(()=>{});confirmGrade();};
+  $("#subyes").onclick=async()=>{stopAll();saveMemoNow();const sb=$("#subyes");sb.disabled=true;if(talk.id||talk.pend.length){sb.textContent="말한 내용 받아쓰는 중…";talk.cur=0;await talkEnd();await Promise.race([Promise.allSettled(talk.pend),sleep(20000)]);}G={n,ans:Object.assign({},d.ans),conf:JSON.parse(JSON.stringify(d.conf)),dk:Object.assign({},d.dk||{}),said:Object.assign({},d.said||{}),spent:Object.assign({},d.spent||{}),el:d.el||0,unsure:{},open:{}};delete S.drafts[n];if(db)db.doc("data/users/"+uid+"/draft-"+n).delete().catch(()=>{});confirmGrade();};
 }
 function solveTap(t){const n=V.n,ids=setIds(n),d=draftOf(n),id=ids[V.i],k=Number(t.dataset.k);
   if(t.dataset.s==="j"){stopAll();saveMemoNow();V.i=k;saveDraft(n);render();window.scrollTo(0,0);return;}
@@ -621,6 +629,39 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-delchat]")
   const it=S.review.items[id];if(it&&it.why){delete it.why.chat;delete it.why.memo;if(!Object.keys(it.why).some(k=>it.why[k]))it.cleared=true;saveReview();}
   S.digest=null;render();});
 
+/* ---------- 풀이 타이머 · 풀면서 말하기 ---------- */
+let REC=(navigator.mediaDevices&&window.MediaRecorder)?(()=>{let r=null,st=null,ch=[];return{async start(){if(!keys().openai)throw new Error("nokey");st=await navigator.mediaDevices.getUserMedia({audio:true});ch=[];r=new MediaRecorder(st);r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data);};r.start();},stop(){return new Promise(res=>{if(!r){res(null);return;}const x=r;r=null;x.onstop=()=>{st.getTracks().forEach(t=>t.stop());res(new Blob(ch,{type:x.mimeType||"audio/webm"}));};x.stop();});},stt(b){return stt(b,b.type||"audio/webm");}};})():null;
+let tick=null;const talk={id:0,n:0,cur:0,timer:null,pend:[]};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fmt(ms){const x=Math.max(0,Math.round(ms/1000));return Math.floor(x/60)+":"+String(x%60).padStart(2,"0");}
+function paintTimer(){const d=S.drafts&&S.drafts[V.n],el=$("#timer");if(!d||!el)return;const left=TOTAL*60000-(d.el||0);el.textContent=(left<0?"+":"")+fmt(Math.abs(left));el.classList.toggle("over",left<0);}
+function paintRec(on){const b=$("#talkbtn");if(!b)return;const d=S.drafts&&S.drafts[V.n];b.hidden=!REC;b.setAttribute("aria-pressed",d&&!d.talkOff?"true":"false");b.classList.toggle("live",!!on);}
+function tickStart(){if(tick)return;tick=setInterval(()=>{if(V.v!=="solve"||document.hidden||!curStudy)return;const d=S.drafts&&S.drafts[V.n];if(!d)return;d.el=(d.el||0)+1000;d.spent=d.spent||{};d.spent[curStudy.id]=(d.spent[curStudy.id]||0)+1000;paintTimer();if(Math.round(d.el/1000)%15===0)saveDraft(V.n);},1000);}
+function tickStop(){if(tick){clearInterval(tick);tick=null;}}
+async function talkEnd(){if(talk.timer){clearTimeout(talk.timer);talk.timer=null;}const id=talk.id,n=talk.n;talk.id=0;if(!id||!REC)return;paintRec(false);
+  let blob=null;try{blob=await REC.stop();}catch(e){}if(!blob||blob.size<2000)return;
+  talk.pend.push(REC.stt(blob).then(t=>{t=(t||"").trim();if(!t)return;const d=S.drafts&&S.drafts[n],tgt=d||S.attempts[n];if(!tgt)return;tgt.said=tgt.said||{};tgt.said[id]=((tgt.said[id]?tgt.said[id]+" ":"")+t).slice(0,3000);if(d)saveDraft(n);else saveAttempt(n);}).catch(()=>{}));}
+async function talkBegin(id){const d=S.drafts&&S.drafts[V.n];if(!REC||!d||d.talkOff||dictOn)return;const left=60000-((d.spent&&d.spent[id])||0);if(left<3000)return;try{await REC.start();}catch(e){d.talkOff=true;paintRec(false);return;}talk.id=id;talk.n=V.n;paintRec(true);talk.timer=setTimeout(talkEnd,left);}
+function talkSwitch(id){if(talk.cur===id)return;talk.cur=id;talkEnd().then(()=>{if(V.v==="solve"&&curStudy&&curStudy.id===id&&talk.cur===id)talkBegin(id);});}
+const saidOf=id=>{for(const a of Object.values(S.attempts))if(a&&a.said&&a.said[id])return a;return null;};
+async function talkNote1(n,id){const a=S.attempts[n];if(!a||!a.said||!a.said[id]||(a.note&&a.note[id])||!sample||sampleOff)return;const q=Q[id],st=stat(a,id);
+  try{const r=await sample(`한의사 국가고시 법규 문제를 풀면서 학생이 혼자 중얼거린 말을 받아쓴 것입니다. 받아쓰기라 틀린 글자가 있으니 문맥으로 바로잡아 읽으세요.
+이 문제에 대한 학생용 기록을 한국어로 정확히 4줄, 아래 머리말 그대로, 줄마다 80자 이내로 쓰세요.
+풀이: (학생이 어떤 취지로 어떻게 풀었는지)
+헷갈린 점: (무엇을 헷갈리거나 궁금해했는지, 없으면 없음)
+짚을 점: (학생의 생각 중 교재와 다른 부분과 바른 내용. 답이 맞았어도 근거가 틀리면 적기. 없으면 없음)
+나중에 볼 것: (다시 봐야 할 것 한 가지)
+규칙: 옳고 그름은 아래 교재 자료로만 판단합니다. 학생이 말하지 않은 생각을 지어내지 않습니다. 머리말·인사 없이 4줄만.
+
+${ctxText(q,st.my,st.cf)}
+[받아쓴 말] ${a.said[id]}`,{cache:false});
+    a.note=a.note||{};a.note[id]=r.text.split("\n").filter(x=>x.trim()).slice(0,5).join("\n").slice(0,700);saveAttempt(n);const ch=chatOf(id);ch.talk=a.note[id];saveChat(id);
+    const e=$("#notetx");if(e&&curStudy&&curStudy.id===id)e.textContent=a.note[id];}catch(e){aiMsg(e);}}
+let notesBusy=false;
+async function talkNotes(n){if(notesBusy)return;notesBusy=true;try{await Promise.race([Promise.allSettled(talk.pend),sleep(25000)]);const a=S.attempts[n];if(a&&a.said)for(const id of setIds(n)){if(a.said[id])await talkNote1(n,id);if(sampleOff)break;}}finally{notesBusy=false;}}
+document.addEventListener("click",e=>{const b=e.target.closest("#talkbtn");if(b&&V.v==="solve"){const d=draftOf(V.n);d.talkOff=!d.talkOff;saveDraft(V.n);if(d.talkOff){talkEnd();paintRec(false);}else{talk.cur=0;if(curStudy)talkSwitch(curStudy.id);paintRec(false);}return;}
+  const x=e.target.closest("[data-delsaid]");if(x){const id=x.dataset.delsaid,a=S.attempts[V.n];if(a){if(a.said)delete a.said[id];if(a.note)delete a.note[id];saveAttempt(V.n);}const ch=S.chats[id];if(ch&&ch.talk){delete ch.talk;saveChat(id);}render();}});
+
 /* ---------- 복습함 ---------- */
 function whyChips(w){return(w.wrong?`<span class="chip bad">오답</span>`:"")+(w.conf?`<span class="chip warn">헷갈림</span>`:"")+(w.dk?`<span class="chip warn">모르겠음</span>`:"")+(w.chat?`<span class="chip">질문함</span>`:"")+(w.memo?`<span class="chip">메모</span>`:"")+(w.star?`<span class="chip">직접 담음</span>`:"");}
 function renderReview(){const ids=activeReview().sort((a,b)=>(S.review.items[b].added||0)-(S.review.items[a].added||0));
@@ -647,14 +688,14 @@ function renderRv(){const ids=activeReview().sort((a,b)=>(S.review.items[b].adde
 
 /* ---------- 질문 기록 ---------- */
 function notesMd(){let t="# 법규 복습 질문 기록\n\n";if(S.digest&&S.digest.text)t+="## 전체 요지\n"+S.digest.text+"\n\n";
-  for(const id of chatIds().sort((a,b)=>a-b)){const q=Q[id],ch=S.chats[id];t+=`## 의지 [${id}] ${q.q}\n- 단원: ${q.ch}\n- 정답: ${q.ans}번 ${q.opts[q.ans-1]}\n- 핵심: ${q.pt}\n`;if((ch.memos||[]).length)t+="\n**풀 때 남긴 메모**\n"+ch.memos.map(m=>"- "+m.t).join("\n")+"\n";if(ch.sum)t+="\n**요지**\n"+ch.sum+"\n";if(ch.msgs.length)t+="\n**대화**\n"+ch.msgs.map(m=>(m.r==="u"?"- 나: ":"- 답: ")+m.t.replace(/\n/g,"\n  ")).join("\n")+"\n\n";}
+  for(const id of chatIds().sort((a,b)=>a-b)){const q=Q[id],ch=S.chats[id];t+=`## 의지 [${id}] ${q.q}\n- 단원: ${q.ch}\n- 정답: ${q.ans}번 ${q.opts[q.ans-1]}\n- 핵심: ${q.pt}\n`;if((ch.memos||[]).length)t+="\n**풀 때 남긴 메모**\n"+ch.memos.map(m=>"- "+m.t).join("\n")+"\n";if(ch.talk)t+="\n**풀면서 한 말**\n"+ch.talk+"\n";if(ch.sum)t+="\n**요지**\n"+ch.sum+"\n";if(ch.msgs.length)t+="\n**대화**\n"+ch.msgs.map(m=>(m.r==="u"?"- 나: ":"- 답: ")+m.t.replace(/\n/g,"\n  ")).join("\n")+"\n\n";}
   return t;}
 function renderNotes(){const ids=chatIds().sort((a,b)=>(S.chats[b].at||0)-(S.chats[a].at||0));
   $("#app").innerHTML=`<div class="row" style="margin-bottom:14px"><h1 style="font-size:20px">질문 기록</h1><span class="chip">${ids.length}개</span>
     <span class="row" style="margin-left:auto"><button class="btn sm" id="digbtn" ${ids.length&&sample&&!sampleOff?"":"disabled"}>${S.digest?"전체 요지 다시 만들기":"전체 요지 만들기"}</button><button class="btn sm pri" id="dlbtn" ${ids.length?"":"disabled"}>파일로 저장</button></span></div>
   <p class="muted small" id="notemsg" style="margin:0 0 10px"></p>
   ${S.digest&&S.digest.text?`<section class="card" style="margin-bottom:12px"><h2 class="sec">전체 요지</h2><div class="comment" id="digtx">${esc(S.digest.text)}</div></section>`:`<section class="card" id="digcard" style="margin-bottom:12px" hidden><h2 class="sec">전체 요지</h2><div class="comment" id="digtx"></div></section>`}
-  ${ids.length?`<div class="list">${ids.map(id=>{const q=Q[id],ch=S.chats[id];return`<details class="card"><summary style="cursor:pointer"><b>${esc(q.q)}</b><div class="comment" style="margin-top:6px">${esc(ch.sum||(ch.msgs.length?"요지는 OK를 누른 뒤에 만들어집니다.":""))}${(ch.memos||[]).map(m=>"\n메모: "+esc(m.t)).join("")}</div><span class="muted small">${esc(q.ch)} · 의지 [${id}] · 대화 ${ch.msgs.length}개 · 메모 ${(ch.memos||[]).length}개</span></summary><div class="log" style="margin-top:10px;max-height:none">${ch.msgs.map(m=>`<div class="msg ${m.r==="u"?"me":"ai"}">${esc(m.t)}</div>`).join("")}</div><div class="row" style="margin-top:10px;justify-content:flex-end"><button type="button" class="btn sm" data-delchat="${id}">이 기록 지우기</button></div></details>`;}).join("")}</div>`
+  ${ids.length?`<div class="list">${ids.map(id=>{const q=Q[id],ch=S.chats[id];return`<details class="card"><summary style="cursor:pointer"><b>${esc(q.q)}</b><div class="comment" style="margin-top:6px">${esc(ch.sum||(ch.msgs.length?"요지는 OK를 누른 뒤에 만들어집니다.":""))}${(ch.memos||[]).map(m=>"\n메모: "+esc(m.t)).join("")}${ch.talk?"\n[풀면서 한 말]\n"+esc(ch.talk):""}</div><span class="muted small">${esc(q.ch)} · 의지 [${id}] · 대화 ${ch.msgs.length}개 · 메모 ${(ch.memos||[]).length}개</span></summary><div class="log" style="margin-top:10px;max-height:none">${ch.msgs.map(m=>`<div class="msg ${m.r==="u"?"me":"ai"}">${esc(m.t)}</div>`).join("")}</div><div class="row" style="margin-top:10px;justify-content:flex-end"><button type="button" class="btn sm" data-delchat="${id}">이 기록 지우기</button></div></details>`;}).join("")}</div>`
    :`<p class="card muted">해설을 보다가 질문하면 대화와 요지가 문제별로 여기에 남습니다.</p>`}
   <textarea class="dump" id="dump" hidden readonly aria-label="질문 기록 전체"></textarea>`;
   $("#dlbtn").onclick=async()=>{const md=notesMd(),msg=$("#notemsg");if(dl){try{await dl.save({filename:"법규_질문기록.md",data:md});msg.textContent="저장했습니다.";return;}catch(e){if(e&&e.code==="declined"){msg.textContent="저장을 취소했습니다.";return;}}}
@@ -673,7 +714,7 @@ ${rows}`,{cache:false,onText:({text})=>{tx.textContent=text;}});
   b.disabled=false;}
 
 /* ---------- 라우팅 ---------- */
-function render(){document.body.classList.toggle("exam",V.v==="solve");document.body.classList.toggle("atmenu",!["home","review","notes","rv","sheet","solve","grade","result","study"].includes(V.v));curStudy=null;if(!loaded)return;
+function render(){if(V.v!=="solve"){talk.cur=0;talkEnd();tickStop();}document.body.classList.toggle("exam",V.v==="solve");document.body.classList.toggle("atmenu",!["home","review","notes","rv","sheet","solve","grade","result","study"].includes(V.v));curStudy=null;if(!loaded)return;
   if(V.v==="sheet")renderSheet();else if(V.v==="solve")renderSolve();else if(V.v==="grade")renderGrade();else if(V.v==="result")renderResult();else if(V.v==="study")renderStudy();
   else if(V.v==="review")renderReview();else if(V.v==="rv")renderRv();else if(V.v==="notes")renderNotes();else if(V.v==="home")renderHome();else{V={v:"menu"};renderMenu();}
   badges();}
@@ -718,7 +759,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-223434";
+const APPVER="1216-231652";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
