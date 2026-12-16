@@ -27,7 +27,6 @@ h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
 <style>
 .top{position:sticky;top:0;z-index:5;background:var(--head);color:var(--ink);}
 .top-in{max-width:1180px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-@media (max-width:640px){.top{position:static}.chat{top:auto}}
 .brand{color:var(--ink);font-weight:700;font-size:18px;letter-spacing:-.01em;margin-right:auto}
 .brand small{font-weight:400;color:var(--muted);margin-left:6px;font-size:13px}
 .tabs{display:flex;gap:4px}
@@ -167,6 +166,22 @@ body.exam .stem{font-size:1.06em;font-weight:700}
 .faq{display:flex;gap:6px;flex-wrap:wrap}
 .faq .btn{background:var(--soft);border-color:transparent;color:var(--accent)}
 #pgbox{display:grid;gap:8px}#pgbox img{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+@media (max-width:640px){
+main{padding:12px 12px 84px}
+.top{position:fixed;top:auto;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.top-in{padding:6px 8px}.brand{display:none}
+.tabs{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.tab{background:none;border-radius:12px;padding:10px 2px;font-size:14px;color:var(--muted)}
+.tab[aria-current="page"]{background:var(--soft);color:var(--accent)}
+.chat{top:auto}
+body:has(.study .nav) .top{display:none}
+.study .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);flex-wrap:nowrap}
+.study .nav .btn{flex:1}
+body.exam .card{border:0;padding:0;box-shadow:none;border-radius:0}
+body.exam .study{gap:10px}
+body.exam .pickb{padding:8px 11px;min-height:44px}
+body.exam #app>.row:first-child{position:sticky;top:0;background:#fff;z-index:5;padding:6px 0;margin-bottom:6px!important}
+}
 #setdlg{border:0;border-radius:20px;padding:20px;width:min(360px,92vw);color:var(--ink);background:var(--surface)}#setdlg::backdrop{background:rgba(0,0,0,.4)}#wipebox[hidden]{display:none!important}
 .sopt{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0;border:0;background:none}
 .pickb{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;min-height:48px}
@@ -239,7 +254,7 @@ function mkDict(){if(!navigator.mediaDevices||!window.MediaRecorder)return null;
     stop(){return new Promise(res=>{if(!rec){res();return;}const r=rec;rec=null;r.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const type=r.mimeType||"audio/webm";cbS({state:"transcribing"});const tgt=document.querySelector(DT);if(tgt&&DT==="#memo"&&false)tgt.value="";
       try{const t=await stt(new Blob(chunks,{type}),type);if(t)cbF({text:t});}catch(e){const x=document.querySelector("#askmsg");if(x)x.textContent=e.status===401?"OpenAI API 키가 맞지 않습니다. API 연결하기에서 다시 넣어 주세요.":"받아쓰기에 실패했습니다. 다시 말해 주세요.";}
       cbS({state:"idle"});res();};r.stop();});}};}
-const DLSHIM={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/markdown"}));a.download=filename;document.body.appendChild(a);a.click();a.remove();return{status:"saved"};}};
+const DLSHIM={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:/\.pdf$/.test(filename)?"application/pdf":"text/markdown"}));a.download=filename;document.body.appendChild(a);a.click();a.remove();return{status:"saved"};}};
 const CL={use:async n=>n==="sample"?mkSample():n==="dictation"?mkDict():n==="downloads"?DLSHIM:null};
 const now=()=>Date.now();
 let Q={}, loaded=false;
@@ -319,7 +334,11 @@ function renderHome(){
 /* ---------- 시험지 보기 ---------- */
 function renderSheet(){const n=V.n;let h="";setIds(n).forEach((id,i)=>{const q=Q[id];
   h+=`<div class="sq"><div><b>${i+1}.</b> ${esc(q.q)}</div>${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ol>${q.opts.map((o,k)=>`<li>${C[k]} ${esc(o)}</li>`).join("")}</ol></div>`;});
-  $("#app").innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn sm" data-go="home">← 시험 목록</button><h1 style="font-size:20px">법규 복습 시험지 ${n}회</h1><button class="btn sm pri" data-act="grade" data-n="${n}" style="margin-left:auto">풀이 올리기</button></div><div class="card sheet">${h}</div>`;}
+  $("#app").innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn sm" data-go="home">← 시험 목록</button><h1 style="font-size:20px">${n}회</h1><button class="btn sm" data-pdf="${n}" aria-label="PDF로 받기" title="PDF로 받기" style="margin-left:auto" ${dl?"":"hidden"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button><button class="btn sm pri" data-act="grade" data-n="${n}" ${dl?"":'style="margin-left:auto"'}>올리기</button></div><div class="card sheet">${h}</div>`;}
+
+async function sheetBlob(n){const buf=new Uint8Array(await(await fetch("sheets/s"+n+".enc")).arrayBuffer());const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(keys().pass),"PBKDF2",false,["deriveKey"]);const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);return new Blob([await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},k,buf.slice(28))],{type:"application/pdf"});}
+async function savePdf(n,b){if(!dl||b.disabled)return;b.disabled=true;try{const blob=await sheetBlob(n);await dl.save({filename:"법규_복습시험지_"+n+"회.pdf",data:blob});}catch(e){if(!(e&&e.code==="declined")){b.title="받지 못했습니다";b.style.color="var(--bad)";}}b.disabled=false;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pdf]");if(b)savePdf(Number(b.dataset.pdf),b);});
 
 /* ---------- 채점 ---------- */
 let G=null;
@@ -513,7 +532,7 @@ function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Mat
   const strip=ids.map((x,j)=>`<button type="button" class="nb ${d.ans[x]?"on":""} ${j===i?"cur":""} ${(d.conf[x]||[]).length?"cf":""}" data-s="j" data-k="${j}" aria-label="${j+1}번으로">${j+1}</button>`).join("");
   $("#app").innerHTML=`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-go="home">← 시험 목록</button><span class="muted">${n}회 풀기</span><span class="chip" style="margin-left:auto">답 ${filled} / ${TOTAL}</span><button class="btn sm pri" id="subbtn">제출하고 채점</button></div>
   <div id="subbox" class="card" hidden style="margin-bottom:12px"><p style="margin:0 0 10px">${filled<TOTAL?`아직 안 푼 문제가 ${TOTAL-filled}개 있습니다. 안 푼 문제는 오답으로 채점됩니다. `:""}제출하면 바로 채점하고 해설을 볼 수 있습니다.</p><div class="row"><button class="btn" id="subno">계속 풀기</button><button class="btn pri" id="subyes">제출</button></div></div>
-  <div class="study"><section class="card"><div class="qhead"><span class="qno">${i+1}번</span><span class="muted small">답을 누르고, 헷갈린 선지는 오른쪽 △를 누르세요</span></div>
+  <div class="study"><section class="card"><div class="qhead"><span class="qno">${i+1}번</span></div>
     <div class="stem">${esc(q.q)}</div>${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ul class="opts">${opts}</ul>
     <div class="nav"><button class="btn" id="sprev" ${i?"":"disabled"}>← 이전</button><button class="btn pri" id="snext">${i<ids.length-1?"다음 →":"마지막 문제 · 제출하기"}</button></div></section>
   <aside class="card chat"><div class="row"><h2 class="sec" style="margin:0 auto 0 0">메모</h2><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말로 메모하기">말하기</button><button class="btn pri" id="memosave">남기기</button></div><textarea id="memo" rows="2" hidden placeholder="메모를 적으세요" aria-label="메모" style="width:100%"></textarea>
@@ -651,7 +670,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-220334";
+const APPVER="1216-220704";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
