@@ -90,12 +90,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <style>
 .home{display:grid;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
 @media (max-width:820px){.home{grid-template-columns:1fr}}
-.sets{display:grid;gap:14px}
+.sets{display:grid;gap:8px}
 .set{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:center}
 .set .no{font-size:22px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;width:54px}
 .set .sc{font-weight:700;font-variant-numeric:tabular-nums}
-.set .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
-.set .acts .pri{flex-basis:100%;min-height:50px;font-size:17px;border-radius:16px;justify-content:center}
+.set.card{padding:12px 14px;border-radius:18px}
+.set .acts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.set .acts .btn{padding:5px 2px;min-height:38px;font-size:14px;white-space:nowrap;border-radius:12px}
 @media (min-width:560px){.set .acts{grid-column:auto}}
 .chart svg{display:block;width:100%;height:auto}
 .chart text{font-family:var(--font);font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
@@ -306,8 +307,8 @@ function renderHome(){
   for(let n=1;n<=5;n++){const a=S.attempts[n],ids=setIds(n);let mid,acts;
     if(a&&a.graded){const sc=score(a,ids),done=ids.filter(i=>a.done&&a.done[i]).length;
       mid=`<span><span class="sc">${sc} / ${TOTAL}</span> <span class="muted small">· ${Math.round(sc/TOTAL*100)}% · 해설 ${done}/${TOTAL}</span></span>`;
-      acts=`<button class="btn sm pri" data-act="study" data-n="${n}">${done>=TOTAL?"해설 보기":done?"해설 이어서 보기":"해설 보기"}</button><button class="btn sm" data-act="result" data-n="${n}">결과</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지 보기</button><button class="btn sm" data-act="solve" data-n="${n}">다시 풀기</button><button class="btn sm" data-act="grade" data-n="${n}">풀이 올리기</button>`;
-    }else{mid=`<span class="muted">45문제 · 아직 채점 전</span>`;const dr=S.drafts&&S.drafts[n],dn=dr?ids.filter(x=>dr.ans[x]).length:0;if(dn)mid=`<span class="muted">45문제 · 앱에서 ${dn}문제 푸는 중</span>`;acts=`<button class="btn sm pri" data-act="solve" data-n="${n}">${dn?"이어서 풀기":"앱에서 풀기"}</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지 보기</button><button class="btn sm" data-act="grade" data-n="${n}">풀이 올리기</button><button class="btn sm" disabled aria-label="해설 보기, 시험을 풀고 채점한 뒤에 열립니다">해설 보기 · 채점 후 열림</button>`;}
+      acts=`<button class="btn sm pri" data-act="study" data-n="${n}">해설</button><button class="btn sm" data-act="result" data-n="${n}">결과</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지</button><button class="btn sm" data-act="solve" data-n="${n}">다시 풀기</button><button class="btn sm" data-act="grade" data-n="${n}">올리기</button>`;
+    }else{mid=`<span class="muted">45문제 · 아직 채점 전</span>`;const dr=S.drafts&&S.drafts[n],dn=dr?ids.filter(x=>dr.ans[x]).length:0;if(dn)mid=`<span class="muted">45문제 · 앱에서 ${dn}문제 푸는 중</span>`;acts=`<button class="btn sm pri" data-act="solve" data-n="${n}">${dn?"이어서 풀기":"풀기"}</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지</button><button class="btn sm" data-act="grade" data-n="${n}">올리기</button><button class="btn sm" disabled aria-label="해설, 시험을 풀고 채점한 뒤에 열립니다">해설 🔒</button>`;}
     sets+=`<div class="card set"><span class="no">${n}회</span>${mid}<span class="acts">${acts}</span></div>`;}
   const any=Object.values(S.attempts).some(a=>a&&a.graded);
   $("#app").innerHTML=`<div class="home"><section><h2 class="sec">시험지</h2><div class="sets">${sets}</div>
@@ -651,7 +652,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-215855";
+const APPVER="1216-220118";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
