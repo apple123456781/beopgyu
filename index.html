@@ -75,7 +75,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <label class="fld"><span class="small">Claude API 키 (sk-ant-…)</span><input id="k-claude" type="password" autocomplete="off"></label>
 <label class="fld"><span class="small">OpenAI API 키 (sk-…) · 말하기용</span><input id="k-openai" type="password" autocomplete="off"></label>
 <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">모델 이름 바꾸기</summary>
-<label class="fld"><span class="small">Claude 모델</span><input id="k-model" autocomplete="off" autocapitalize="off"></label>
+<label class="fld"><span class="small">Claude 모델 (해설·채점·질문)</span><input id="k-model" autocomplete="off" autocapitalize="off"></label>
+<label class="fld"><span class="small">생각 깊이 (low · medium · high)</span><input id="k-effort" autocomplete="off" autocapitalize="off"></label>
 <label class="fld"><span class="small">Claude 빠른 모델 (요지 요약)</span><input id="k-fast" autocomplete="off" autocapitalize="off"></label>
 <label class="fld"><span class="small">받아쓰기 모델</span><input id="k-stt" autocomplete="off" autocapitalize="off"></label></details>
 <p class="small" id="apimsg" style="margin:10px 0 0"></p>
@@ -173,8 +174,8 @@ const SETS=[[28,135,210,114,162,170,29,120,49,191,41,90,52,92,204,97,13,141,56,1
 const C="①②③④⑤", TOTAL=45, LS="beopgyu-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-sonnet-5-5",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
-function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:k.model||DEF.model,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt};}
+const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-fable-5-2",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
+function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt};}
 function mkSample(){if(!keys().claude)return null;
   const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b);});
   const f=async(input,o)=>{o=o||{};const k=keys();const src=typeof input==="string"?[{role:"user",content:input}]:input;const msgs=[];
@@ -182,7 +183,7 @@ function mkSample(){if(!keys().claude)return null;
     if(o.images){const list=o.images instanceof Blob?[o.images]:Array.from(o.images),last=msgs[msgs.length-1],parts=[];
       for(const b of list)parts.push({type:"image",source:{type:"base64",media_type:b.type||"image/jpeg",data:await b64(b)}});parts.push({type:"text",text:last.content});last.content=parts;}
     let res;try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:o.signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:o.modelTier==="quick"?k.fast:k.model,max_tokens:4000,stream:true,messages:msgs})});}
+      body:JSON.stringify(o.modelTier==="quick"?{model:k.fast,max_tokens:2000,stream:true,messages:msgs}:Object.assign({model:k.model,max_tokens:12000,stream:true,messages:msgs},k.effort&&k.effort!=="none"?{output_config:{effort:k.effort}}:{}))});}
     catch(e){throw{code:e&&e.name==="AbortError"?"cancelled":"upstream_error",message:String(e)};}
     if(!res.ok){let msg="";try{msg=(await res.json()).error.message;}catch(e){}throw{code:res.status===401||res.status===403?"bad_key":res.status===429?"rate_limited":res.status===400||res.status===404?"bad_request":"upstream_error",message:msg};}
     const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="";
@@ -540,8 +541,8 @@ async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass")
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28));const arr=JSON.parse(new TextDecoder().decode(plain));
   Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet"].includes(V.v)&&!(V.n>=1&&V.n<=5))V={v:"home"};if(V.v==="rv")V.pick=0;render();}
-function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-model").value=k.model;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
-function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),fast:v("k-fast"),stt:v("k-stt")}));sample=mkSample();sampleOff=!sample;imgOff=false;}
+function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
+function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt")}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
 $("#apitest").onclick=async()=>{readApi();const m=$("#apimsg");if(!sample){m.textContent="Claude API 키를 넣어 주세요.";return;}m.textContent="확인하는 중입니다.";try{await sample("한 단어로만 답하세요: 확인");m.textContent="Claude 연결됨."+(keys().openai?" OpenAI 키는 말하기를 처음 쓸 때 확인됩니다.":" OpenAI 키가 없어 말하기는 꺼져 있습니다.");}catch(x){m.textContent=aiMsg(x)||"연결하지 못했습니다.";}};
@@ -557,7 +558,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 initDb();
-CL.use("sample").then(s=>{sample=s;if(!s)sampleOff=true;if(loaded&&["study","rv","notes","grade","result"].includes(V.v)&&!ctl&&!(G&&G.busy)){const ta=$("#ask");if(!ta||!ta.value)render();}});
+CL.use("sample").then(s=>{const HARD={model:"claude-fable-5-2",effort:"medium"};if(s){const w=(i,o)=>s(i,o&&o.modelTier?o:Object.assign({},HARD,o));w.json=(i,o)=>s.json(i,Object.assign({},HARD,o));w.limits=()=>s.limits();sample=w;}else{sample=null;sampleOff=true;}if(loaded&&["study","rv","notes","grade","result"].includes(V.v)&&!ctl&&!(G&&G.busy)){const ta=$("#ask");if(!ta||!ta.value)render();}});
 CL.use("downloads").then(d=>{dl=d;});
 CL.use("dictation").then(d=>{if(!d)return;dict=d;
   d.onPartial(({text})=>{const ta=$("#ask");if(ta)ta.value=(dBase?dBase+" ":"")+text;});
