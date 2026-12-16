@@ -166,6 +166,7 @@ h2.sec{font-size:17px;color:var(--ink);font-weight:700;margin-bottom:10px}
 @media (prefers-color-scheme:dark){:root{color-scheme:only light}html,body{background:#eef0f5;color:#2a2d34}body.exam{background:#fff;color:#000}}
 body.exam{color-scheme:only light;--bg:#fff;--surface:#fff;--ink:#000;--muted:#333;--line:#b5b5b5;--accent:#000;--accent-ink:#fff;--soft:#f1f1f1;--warn:#000;--warn-bg:#e4e4e4;--shadow:none;background:#fff;color:#000}
 body.exam .top{display:none}
+body.exam{min-height:100dvh}html:has(body.exam){background:#fff}
 body.exam .card{border-color:#000;border-radius:6px}
 body.exam .pickb,body.exam .cfb{border-width:1px;border-radius:6px}
 body.exam .sopt.sel .pickb{border:2px solid #000;background:#fff}
@@ -759,7 +760,7 @@ loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입�
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1216-231652";
+const APPVER="1216-231930";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
