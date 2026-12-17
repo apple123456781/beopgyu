@@ -68,10 +68,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="tab" id="setbtn">설정</button>
   </nav>
 </div></header>
-<dialog id="instdlg"><h2 style="font-size:18px">홈 화면에 추가하기</h2><ol style="margin:10px 0 0;padding-left:20px"><li>Safari 아래쪽(아이패드는 위쪽)의 공유 버튼 <b>□↑</b>을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol><p class="muted small" style="margin:10px 0 0">카톡 등 다른 앱 안에서 열었다면 먼저 Safari로 열어 주세요.</p><div class="nav"><span></span><button type="button" class="btn pri" id="instclose">확인</button></div></dialog>
+<dialog id="syncdlg"><h2 style="font-size:18px">기록 동기화</h2><p class="small" style="margin:8px 0 0">휴대폰과 아이패드에서 같은 기록을 봅니다. 기록은 앱 암호로 잠가서 올립니다.</p><ol style="margin:10px 0 0;padding-left:20px"><li><a href="https://github.com/settings/tokens/new?scopes=public_repo&description=bokseup-sync" target="_blank" rel="noopener">토큰 만들기</a>를 눌러 맨 아래 초록색 <b>Generate token</b>을 누릅니다.</li><li>나온 글자(ghp_…)를 복사해 아래 칸에 붙여 넣습니다.</li></ol><input id="k-gh" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" aria-label="동기화 토큰" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#111;font-size:16px"><p class="muted small" style="margin:8px 0 0">다른 기기는 초대하기에서 「키와 토큰도 함께 넣기」를 켠 링크를 열면 됩니다.</p><p id="syncmsg" class="small" role="status" style="margin:8px 0 0;min-height:1.4em"></p><div class="row" style="margin-top:10px;justify-content:flex-end"><button type="button" class="btn sm" id="syncclose">닫기</button><button type="button" class="btn sm pri" id="syncsave">저장하고 동기화</button></div></dialog><dialog id="instdlg"><h2 style="font-size:18px">홈 화면에 추가하기</h2><ol style="margin:10px 0 0;padding-left:20px"><li>Safari 아래쪽(아이패드는 위쪽)의 공유 버튼 <b>□↑</b>을 누릅니다.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol><p class="muted small" style="margin:10px 0 0">카톡 등 다른 앱 안에서 열었다면 먼저 Safari로 열어 주세요.</p><div class="nav"><span></span><button type="button" class="btn pri" id="instclose">확인</button></div></dialog>
 <dialog id="invdlg"><h2 style="font-size:18px">다른 사람 초대하기</h2>
 <p class="muted small" style="margin:6px 0 0">이 링크를 연 사람은 앱 암호를 따로 넣지 않아도 문제가 열립니다. 믿는 사람에게만 보내세요. 공부 기록은 각자 휴대폰에 따로 남습니다.</p>
-<label class="row small" style="margin-top:10px"><input type="checkbox" id="inv-keys"> 내 API 키도 함께 넣기 (그 사람이 쓴 요금이 내 키로 나갑니다)</label>
+<label class="row small" style="margin-top:10px"><input type="checkbox" id="inv-keys"> 내 API 키와 동기화 토큰도 함께 넣기 (내 다른 기기에 보낼 때 켭니다. 남에게 보내면 그 사람이 쓴 요금이 내 키로 나갑니다)</label>
 <textarea class="dump" id="inv-link" readonly style="min-height:110px;margin-top:10px" aria-label="초대 링크"></textarea>
 <p class="small" id="invmsg" style="margin:8px 0 0"></p>
 <div class="nav"><button type="button" class="btn" id="invclose">닫기</button><span class="row"><button type="button" class="btn" id="invshare" hidden>공유</button><button type="button" class="btn pri" id="invcopy">링크 복사</button></span></div></dialog>
@@ -87,7 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <label class="fld"><span class="small">받아쓰기 모델</span><input id="k-stt" autocomplete="off" autocapitalize="off"></label></details>
 <p class="small" id="apimsg" style="margin:10px 0 0"></p>
 <div class="nav"><button type="button" class="btn" id="apiclose">닫기</button><span class="row"><button type="button" class="btn" id="apitest">연결 확인</button><button class="btn pri">저장</button></span></div></form></dialog>
-<dialog id="setdlg" aria-label="설정"><h2 class="sec">설정</h2><div id="setlist" style="display:grid;gap:8px"><button class="btn" id="apibtn">API 연결하기</button><button class="btn" id="invbtn">초대하기</button><button class="btn" id="updbtn">업데이트하기</button><button class="btn pri" id="instbtn" hidden>홈 화면에 추가</button><button class="btn" id="wipebtn">시험 기록 지우기</button><div id="wipebox" hidden style="display:grid;gap:8px"><p id="wipemsg" class="small" style="margin:0"></p><div class="row"><button class="btn" id="wipeno">취소</button><button class="btn" id="wipeyes" style="background:var(--bad);border-color:var(--bad);color:#fff">모두 지우기</button></div></div><button class="btn" id="setclose">닫기</button></div></dialog>
+<dialog id="setdlg" aria-label="설정"><h2 class="sec">설정</h2><div id="setlist" style="display:grid;gap:8px"><button class="btn" id="apibtn">API 연결하기</button><button class="btn" id="syncbtn">기록 동기화</button><button class="btn" id="invbtn">초대하기</button><button class="btn" id="updbtn">업데이트하기</button><button class="btn pri" id="instbtn" hidden>홈 화면에 추가</button><button class="btn" id="wipebtn">시험 기록 지우기</button><div id="wipebox" hidden style="display:grid;gap:8px"><p id="wipemsg" class="small" style="margin:0"></p><div class="row"><button class="btn" id="wipeno">취소</button><button class="btn" id="wipeyes" style="background:var(--bad);border-color:var(--bad);color:#fff">모두 지우기</button></div></div><button class="btn" id="setclose">닫기</button></div></dialog>
 
 <style>
 .home{display:grid;gap:16px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
@@ -247,7 +247,7 @@ const C="①②③④⑤", LS="sang-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-fable-5-2",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
-function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt};}
+function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt,gh:k.gh||""};}
 function mkSample(){if(!keys().claude)return null;
   const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b);});
   const f=async(input,o)=>{o=o||{};const k=keys();const src=typeof input==="string"?[{role:"user",content:input}]:input;const msgs=[];
@@ -776,6 +776,42 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.pick){e.preventDefault();e.target.click();}});
 
 /* ---------- 시작 ---------- */
+const GH_REPO="apple123456781/beopgyu",GH_BR="data",GH_PATH=LS+".enc";
+const SY={sha:null,busy:false,t:0,msg:"",key:null,kid:"",salt:null};
+const syRev=()=>+(localStorage.getItem(LS+"-rev")||0),syBase=()=>+(localStorage.getItem(LS+"-base")||0);
+function sySet(m){SY.msg=m;const e=$("#syncmsg");if(e)e.textContent=m;}
+async function syKey(salt){const id=Array.from(salt).join(",")+"|"+keys().pass;if(SY.kid===id)return SY.key;const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(keys().pass),"PBKDF2",false,["deriveKey"]);SY.key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);SY.kid=id;return SY.key;}
+async function syEnc(obj){if(!SY.salt)SY.salt=crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12)),key=await syKey(SY.salt);const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj))));const out=new Uint8Array(28+ct.length);out.set(SY.salt);out.set(iv,16);out.set(ct,28);let b="";for(let i=0;i<out.length;i+=0x8000)b+=String.fromCharCode.apply(null,out.subarray(i,i+0x8000));return btoa(b);}
+async function syDec(b64){const bin=atob(b64.replace(/\s/g,"")),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const key=await syKey(buf.slice(0,16));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28))));}
+function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref="+GH_BR+"&t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
+function syMerge(L,R){const o=JSON.parse(JSON.stringify(L)),big=(a,b)=>JSON.stringify(a).length>=JSON.stringify(b).length?a:b;o.attempts=o.attempts||{};o.drafts=o.drafts||{};o.chats=o.chats||{};if(!o.review||!o.review.items)o.review={items:{},at:0};
+  for(const n in R.attempts||{}){const a=o.attempts[n],b=R.attempts[n];if(!b)continue;o.attempts[n]=!a?b:(b.graded||0)>(a.graded||0)?b:(b.graded||0)<(a.graded||0)?a:big(a,b);}
+  for(const n in R.drafts||{}){const a=o.drafts[n],b=R.drafts[n];if(b)o.drafts[n]=!a?b:big(a,b);}
+  for(const id in R.chats||{}){const a=o.chats[id],b=R.chats[id];if(b)o.chats[id]=!a?b:big(a,b);}
+  const ri=(R.review&&R.review.items)||{};for(const id in ri){const a=o.review.items[id];o.review.items[id]=!a?ri[id]:big(a,ri[id]);}
+  if(!o.digest&&R.digest)o.digest=R.digest;return o;}
+async function sySync(tries){const k=keys();if(!k.gh||!k.pass||SY.busy||!loaded)return;SY.busy=true;clearTimeout(SY.t);try{
+    const r=await syApi("GET");let remote=null;
+    if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=await syDec(c);}catch(e){sySet("올라가 있는 기록을 열지 못했습니다. 기기마다 앱 암호가 같은지 확인해 주세요.");return;}}
+    else if(r.status===404)SY.sha=null;else if(r.status===401||r.status===403){sySet("토큰이 맞지 않거나 기한이 지났습니다. 토큰을 새로 만들어 넣어 주세요.");return;}else throw 0;
+    const lr=syRev(),base=syBase();let push=false;
+    if(remote&&remote.rev>base){
+      if(lr>base){S=Object.assign(S,syMerge(S,remote.S));push=true;}
+      else{S=Object.assign({attempts:{},review:{items:{},at:0},chats:{},drafts:{},digest:null},remote.S);localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
+      syRaw();const ta=document.querySelector("textarea");if(!["solve","grade"].includes(V.v)&&!(ta&&ta.value)&&!document.querySelector("dialog[open]:not(#syncdlg)"))render();
+    }else if(lr>base||!remote)push=true;
+    if(push){const rev=Math.max(Date.now(),lr),body={message:"sync",branch:GH_BR,content:await syEnc({rev,S})};if(SY.sha)body.sha=SY.sha;const p=await syApi("PUT",body);
+      if(p.status===409||p.status===422){SY.busy=false;if((tries||0)<2)return sySync((tries||0)+1);throw 0;}if(p.status===404){sySet("저장할 곳을 찾지 못했습니다. 토큰을 만든 GitHub 계정을 확인해 주세요.");return;}if(!p.ok)throw 0;
+      SY.sha=(await p.json()).content.sha;if(syRev()===lr)localStorage.setItem(LS+"-rev",rev);localStorage.setItem(LS+"-base",rev);}
+    sySet("동기화됨 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){sySet("동기화하지 못했습니다. 인터넷 연결을 확인해 주세요.");}finally{SY.busy=false;if(syRev()>syBase()&&keys().gh){clearTimeout(SY.t);SY.t=setTimeout(sySync,15000);}}}
+const syRaw=lsSave;lsSave=function(){syRaw();try{localStorage.setItem(LS+"-rev",Date.now());}catch(e){}if(keys().gh){clearTimeout(SY.t);SY.t=setTimeout(sySync,15000);}};
+try{if(!localStorage.getItem(LS+"-rev")&&localStorage.getItem(LS))localStorage.setItem(LS+"-rev","1");}catch(e){}
+const syLoadQ=loadQ;loadQ=async function(){await syLoadQ();sySync();};
+document.addEventListener("visibilitychange",()=>{sySync();});setInterval(()=>{if(document.visibilityState==="visible")sySync();},60000);
+$("#syncbtn").onclick=()=>{$("#k-gh").value=keys().gh;sySet(keys().gh?SY.msg:"아직 토큰이 없습니다.");$("#syncdlg").showModal();};$("#syncclose").onclick=()=>$("#syncdlg").close();
+$("#syncsave").onclick=async()=>{const k=keys();k.gh=$("#k-gh").value.trim();localStorage.setItem(KEYS_LS,JSON.stringify(k));if(!k.gh){sySet("토큰을 지웠습니다. 이 기기는 동기화하지 않습니다.");return;}sySet("동기화하는 중입니다.");await sySync();};
+document.addEventListener("click",e=>{if(e.target.closest("#wipeyes"))setTimeout(()=>{try{localStorage.setItem(LS+"-rev",Date.now());}catch(x){}sySync();},100);});
 lsLoad();
 async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass");const buf=new Uint8Array(await(await fetch("questions.enc")).arrayBuffer());
   const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
@@ -783,12 +819,12 @@ async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass")
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28));const arr=JSON.parse(new TextDecoder().decode(plain));
   Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=5))V={v:"home"};if(V.v==="rv")V.pick=0;render();}
 function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
-function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt")}));sample=mkSample();sampleOff=!sample;imgOff=false;}
+function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
 $("#apitest").onclick=async()=>{readApi();const m=$("#apimsg");if(!sample){m.textContent="Claude API 키를 넣어 주세요.";return;}m.textContent="확인하는 중입니다.";try{await sample("한 단어로만 답하세요: 확인");m.textContent="Claude 연결됨."+(keys().openai?" OpenAI 키는 말하기를 처음 쓸 때 확인됩니다.":" OpenAI 키가 없어 말하기는 꺼져 있습니다.");}catch(x){m.textContent=aiMsg(x)||"연결하지 못했습니다.";}};
-(function(){const m=/^#join=(.+)$/.exec(location.hash);if(!m)return;try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));const k=keys();localStorage.setItem(KEYS_LS,JSON.stringify(Object.assign(k,{pass:j.p||k.pass,claude:j.c||k.claude,openai:j.o||k.openai})));}catch(e){}history.replaceState(null,"",location.pathname);})();
-function invLink(){const k=keys(),j={p:k.pass};if($("#inv-keys").checked){j.c=k.claude;j.o=k.openai;}const b=btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");$("#inv-link").value=location.origin+location.pathname+"#join="+b;$("#invmsg").textContent=k.pass?"":"먼저 API 연결하기에서 앱 암호를 넣어 주세요.";}
+(function(){const m=/^#join=(.+)$/.exec(location.hash);if(!m)return;try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));const k=keys();localStorage.setItem(KEYS_LS,JSON.stringify(Object.assign(k,{pass:j.p||k.pass,claude:j.c||k.claude,openai:j.o||k.openai,gh:j.g||k.gh})));}catch(e){}history.replaceState(null,"",location.pathname);})();
+function invLink(){const k=keys(),j={p:k.pass};if($("#inv-keys").checked){j.c=k.claude;j.o=k.openai;if(k.gh)j.g=k.gh;}const b=btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");$("#inv-link").value=location.origin+location.pathname+"#join="+b;$("#invmsg").textContent=k.pass?"":"먼저 API 연결하기에서 앱 암호를 넣어 주세요.";}
 $("#invbtn").onclick=()=>{$("#inv-keys").checked=false;invLink();$("#invshare").hidden=!navigator.share;$("#invdlg").showModal();};$("#inv-keys").onchange=invLink;$("#invclose").onclick=()=>$("#invdlg").close();
 $("#invcopy").onclick=async()=>{const t=$("#inv-link");try{await navigator.clipboard.writeText(t.value);$("#invmsg").textContent="복사했습니다. 카톡이나 문자로 보내세요.";}catch(e){t.focus();t.select();$("#invmsg").textContent="링크를 길게 눌러 복사해 주세요.";}};
 $("#invshare").onclick=()=>{navigator.share({title:"상한 복습 시험",url:$("#inv-link").value}).catch(()=>{});};
@@ -797,10 +833,10 @@ $("#invshare").onclick=()=>{navigator.share({title:"상한 복습 시험",url:$(
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
-$("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn"))$("#setdlg").close();});
+$("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 $("#updbtn").onclick=async()=>{$("#updbtn").textContent="새 판을 받는 중…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+Date.now());};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1217-144354";
+const APPVER="1217-185342";
 async function checkVer(){try{const t=await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text();const v=t.trim();if(v&&v!==APPVER&&!document.getElementById("newver")){const b=document.createElement("button");b.id="newver";b.className="btn pri";b.textContent="새 버전이 나왔습니다 · 눌러서 적용";b.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50";b.onclick=async()=>{try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}location.replace(location.pathname+"?v="+v);};document.body.appendChild(b);}}catch(e){}}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
