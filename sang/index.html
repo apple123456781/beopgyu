@@ -677,21 +677,37 @@ ${q.opts.map((o,k)=>`${k+1}) ${o}${q.cat&&q.cat[k]?" ["+q.cat[k]+"]":""} → ${q
 [정답] ${q.ans}번  [핵심] ${q.pt}
 [학생 답] ${st.my?st.my+"번":"안 씀"} (${st.right?"맞음":"틀림"})${st.cf.length?"  [헷갈린 선지] "+st.cf.join(", ")+"번":""}${a.dk&&a.dk[id]?"  [문제 자체를 모르겠다고 표시]":""}${a.spent&&a.spent[id]?"  [걸린 시간] "+fmt(a.spent[id]):""}${mm?"\n[메모] "+mm:""}
 [풀면서 한 말] ${a.said&&a.said[id]?a.said[id]:"없음"}`;}
-const TUTOR=`당신은 한의사 국가고시 상한론 과외 선생님입니다. 학생이 방금 시험을 풀면서 혼자 중얼거린 말(받아쓰기라 틀린 글자가 있으니 문맥으로 바로잡아 읽기), 고른 답, 헷갈림 표시, 메모를 보고 문제별로 피드백합니다.
-말투: 옆에 앉아 채점해 주는 선생님처럼 짧고 다정한 존댓말. 예) "근거까지 정확해요. 넘어가죠." / "답은 맞았는데 근거가 틀렸어요. 항배강에 땀이 나면 계지가갈근탕이에요." / "두 처방을 바꿔 기억하고 있어요. 낮에만 번조는 건강부자탕, 낮밤 번조는 복령사역탕이에요."
-기준: 옳고 그름은 각 문제에 붙은 교재 해설로만 판단합니다. 학생이 말하지 않은 생각을 지어내지 않습니다. 교재에 없는 조문·치방는 쓰지 않습니다. 말이 없으면 고른 답과 표시만 보고 코멘트합니다.
-형식: 문제마다 아래 네 줄을 그대로 쓰고, 다른 말은 쓰지 않습니다.
+const etC={};let etKey=null,etSalt="";
+async function etBlob(name){if(etC[name])return etC[name];const buf=new Uint8Array(await(await fetch("eten/"+name+".enc")).arrayBuffer());const sl=Array.from(buf.slice(0,16)).join(",");
+  if(!etKey||etSalt!==sl){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(keys().pass),"PBKDF2",false,["deriveKey"]);etKey=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);etSalt=sl;}
+  return etC[name]=new Blob([await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},etKey,buf.slice(28))],{type:"image/jpeg"});}
+const etP=q=>{const m=/(\d+)쪽/.exec((q&&q.et)||"");const p=m&&!/없음/.test(q.et)?Number(m[1]):0;return p>=91&&p<=94?p:0;};
+const etPages=ids=>[...new Set(ids.map(id=>etP(Q[id])).filter(Boolean))].sort();
+async function etImgs(ids){const out=[];for(const p of etPages(ids)){try{out.push(await etBlob("e"+p+"a"),await etBlob("e"+p+"b"));}catch(e){}}return out;}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-etv]");if(!b)return;e.preventDefault();const p=b.dataset.etv;const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);overflow:auto;-webkit-overflow-scrolling:touch";o.innerHTML='<div style="position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#111;color:#fff;font-weight:700"><span>상한 의텐 '+p+'쪽</span><span><button type="button" data-z style="margin-right:8px;padding:6px 12px;border-radius:8px;border:0">크게</button><button type="button" data-x style="padding:6px 12px;border-radius:8px;border:0">닫기</button></span></div><div data-w style="width:100%;background:#fff"><p style="padding:20px;margin:0">불러오는 중입니다.</p></div>';document.body.appendChild(o);
+  o.querySelector("[data-x]").onclick=()=>o.remove();const w=o.querySelector("[data-w]");o.querySelector("[data-z]").onclick=ev=>{const big=w.style.width!=="220%";w.style.width=big?"220%":"100%";ev.target.textContent=big?"작게":"크게";};
+  try{const a=await etBlob("e"+p+"a"),c=await etBlob("e"+p+"b");w.innerHTML="";for(const x of [a,c]){const im=document.createElement("img");im.src=URL.createObjectURL(x);im.alt="상한 의텐 "+p+"쪽";im.style.cssText="width:100%;display:block";w.appendChild(im);}}catch(err){w.innerHTML='<p style="padding:20px;margin:0">의텐 그림을 불러오지 못했습니다.</p>';}});
+const TUTOR=`당신은 한의사 국가고시 상한론 과외 선생님입니다. 학생이 방금 시험을 풀면서 혼자 중얼거린 말(받아쓰기라 틀린 글자가 있으니 문맥으로 바로잡아 읽기), 고른 답, 헷갈림 표시, 메모를 보고 문제별로 해설합니다. 첨부 그림이 있으면 상한 의텐의 해당 쪽입니다(한 쪽을 위·아래 두 장으로 나눔).
+말투: 필기처럼 짧게 끊어 "~임", "~함", "~나옴"으로 씁니다. 군더더기와 칭찬은 쓰지 않습니다.
+기준: 옳고 그름은 각 문제에 붙은 교재(의지) 해설로만 판단합니다. 학생이 말하지 않은 생각을 지어내지 않습니다. 교재에 없는 조문·처방은 쓰지 않습니다.
+의텐에 있는지, 몇 쪽인지, 무조건 법인지는 각 문제에 붙은 "의텐 위치", "무조건 법(의지)" 줄에 적힌 그대로 씁니다. 그 줄이 없으면 무조건 법이 아닌 것입니다. 이 셋은 절대 바꾸거나 추측하지 않습니다.
+형식: 문제마다 아래를 이 순서, 이 머리말 그대로 쓰고 다른 말은 쓰지 않습니다. 맞힌 문제도, 헷갈렸다고 표시한 문제도 똑같이 다 씁니다.
 ### 문제번호
 들은 말: (학생이 한 말의 취지를 1~2문장으로. 말이 없으면 "없음")
-코멘트: (선생님 말투로 2~4문장. 잘 푼 건 짧게 인정하고 넘어가고, 틀리거나 근거가 틀린 부분은 무엇을 알아야 하는지 콕 짚기)
-외울 것: (바로 외우고 넘어갈 한 줄. 잘 아는 문제면 "없음")`;
+코멘트:
+[의텐] (의텐에 있음 · N쪽 / 의텐에 없음) · (무조건 법임: 「무조건 법 문구」 / 무조건 법 아님)
+의텐 표기: (첨부한 의텐 그림에서 이 문제의 처방·병증 칸에 적힌 말을 그대로 옮김. 그림에서 못 찾았거나 글자가 확실히 안 읽히면 지어내지 말고 "의텐 N쪽에서 직접 확인"이라고만 씀. 의텐에 없는 문제면 이 줄은 "없음")
+암기빵·Tip: (의텐 그 칸에 붙은 Tip이나 암기 문구가 있으면 그대로. 없으면 "없음")
+[조문] (의지 해설을 근거로 이 문제의 조문을 정리. 의지를 펴지 않아도 조문을 속속들이 알 수 있게 3~7줄: 어떤 상황(오치·경과) → 핵심 증상과 맥 → 처방, 왜 그 처방인지. 이어서 정답이 아닌 선지는 각각 어떤 조문·증상일 때 쓰는지 선지마다 한 줄씩, 한 번만.)
+[내 풀이] (학생이 한 말·고른 답·헷갈린 선지를 보고 어디서 갈렸는지 1~3문장. 학생이 말하면서 궁금해하거나 정리해 달라고 한 것이 있으면 여기서 의지 해설 범위 안에서 답함. 범위 밖이면 "의지 해설에 없음"이라고 씀.)
+외울 것: (바로 외우고 넘어갈 한 줄. "[공통 증상]인데 [가르는 증상]이면 [처방]" 꼴. 잘 아는 문제면 "없음")`;
 function parseTut(t){const out={};const parts=String(t).split(/^###\s*(\d+)\s*$/m);for(let k=1;k<parts.length;k+=2){const id=Number(parts[k]),b=parts[k+1]||"";const g=re=>{const m=b.match(re);return m?m[1].trim():"";};
-  const h=g(/들은 말\s*:\s*([\s\S]*?)(?=\n\s*코멘트\s*:|$)/),c=g(/코멘트\s*:\s*([\s\S]*?)(?=\n\s*외울 것\s*:|$)/),m=g(/외울 것\s*:\s*([\s\S]*)$/);if(c)out[id]={h:h.slice(0,400),c:c.slice(0,900),m:(m==="없음"?"":m).slice(0,300)};}return out;}
+  const h=g(/들은 말\s*:\s*([\s\S]*?)(?=\n\s*코멘트\s*:|$)/),c=g(/코멘트\s*:\s*([\s\S]*?)(?=\n\s*외울 것\s*:|$)/),m=g(/외울 것\s*:\s*([\s\S]*)$/);if(c)out[id]={h:h.slice(0,400),c:c.slice(0,3200),m:(m==="없음"?"":m).slice(0,300)};}return out;}
 const tutRun={};
 function tutorAll(n){return tutRun[n]||(tutRun[n]=(async()=>{await Promise.race([Promise.allSettled(talk.pend),sleep(25000)]);const a=S.attempts[n];if(!a||!sample||sampleOff)return;a.tut=a.tut||{};
   const todo=setIds(n).filter(id=>needTut(a,id)&&!a.tut[id]);if(!todo.length)return;const msg=$("#tutmsg");if(msg)msg.textContent=`선생님이 ${todo.length}문제를 보고 있습니다…`;
-  const groups=[];for(let k=0;k<todo.length;k+=12)groups.push(todo.slice(k,k+12));let done=0;
-  const runOne=async g=>{try{const r=await sample(TUTOR+"\n\n"+g.map(id=>qBrief(a,id)).join("\n\n"),{cache:false});const got=parseTut(r.text);for(const id of g)if(got[id]){a.tut[id]=got[id];const ch=chatOf(id);ch.talk=(got[id].h&&got[id].h!=="없음"?"들은 말: "+got[id].h+"\n":"")+"코멘트: "+got[id].c+(got[id].m?"\n외울 것: "+got[id].m:"");saveChat(id);}
+  const groups=[];for(let k=0;k<todo.length;k+=5)groups.push(todo.slice(k,k+5));let done=0;
+  const runOne=async g=>{try{const eim=await etImgs(g),epg=etPages(g);const r=await sample(TUTOR+(eim.length?"\n\n[첨부 그림 순서] "+epg.map(p=>"의텐 "+p+"쪽 위, "+p+"쪽 아래").join(", "):"\n\n[첨부 그림 없음 — 의텐 표기는 \"의텐에서 직접 확인\"으로 씀]")+"\n\n"+g.map(id=>qBrief(a,id)).join("\n\n"),eim.length?{cache:false,images:eim}:{cache:false});const got=parseTut(r.text);for(const id of g)if(got[id]){a.tut[id]=got[id];const ch=chatOf(id);ch.talk=(got[id].h&&got[id].h!=="없음"?"들은 말: "+got[id].h+"\n":"")+"코멘트: "+got[id].c+(got[id].m?"\n외울 것: "+got[id].m:"");saveChat(id);}
     saveAttempt(n);done+=g.length;const e=$("#tutmsg");if(e)e.textContent=`선생님 코멘트 ${done}/${todo.length}`;paintTutor();}catch(e){const m=aiMsg(e);const x=$("#tutmsg");if(x&&m)x.textContent=m;}};
   const q=groups.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await runOne(q.shift());}));const e=$("#tutmsg");if(e)e.textContent="";if(V.v==="result"&&V.n===n)paintTutList(n);})().finally(()=>{delete tutRun[n];}));}
 function paintTutor(){if(V.v!=="study"||!curStudy)return;const a=S.attempts[V.n],T=a&&a.tut&&a.tut[curStudy.id],el=$("#tutbody");if(!el||!T)return;el.innerHTML=tutHTML(T);}
@@ -708,7 +724,7 @@ document.addEventListener("click",e=>{const tq=e.target.closest("[data-tq]");if(
 
 /* ---------- 복습함 ---------- */
 function whyChips(w){return(w.wrong?`<span class="chip bad">오답</span>`:"")+(w.conf?`<span class="chip warn">헷갈림</span>`:"")+(w.dk?`<span class="chip warn">모르겠음</span>`:"")+(w.chat?`<span class="chip">질문함</span>`:"")+(w.memo?`<span class="chip">메모</span>`:"")+(w.star?`<span class="chip">직접 담음</span>`:"");}
-const srcHTML=q=>(q.et||(q.mu&&q.mu.length))?`<div class="src">${q.et?`<span class="etc ${q.et.includes("없음")?"no":""}">${esc(q.et)}</span>`:""}${(q.mu||[]).map(m=>`<span class="muc"><b>무조건 법</b> ${esc(m)}</span>`).join("")}</div>`:"";
+const srcHTML=q=>(q.et||(q.mu&&q.mu.length))?`<div class="src">${q.et?`<span class="etc ${q.et.includes("없음")?"no":""}">${esc(q.et)}</span>`:""}${etP(q)?`<button type="button" class="btn sm" data-etv="${etP(q)}" style="margin-left:6px">의텐 ${etP(q)}쪽 보기</button>`:""}${q.mu&&q.mu.length?"":`<span class="etc no" style="margin-left:6px">무조건 법 아님</span>`}${(q.mu||[]).map(m=>`<span class="muc"><b>무조건 법</b> ${esc(m)}</span>`).join("")}</div>`:"";
 function memList(){const out=[];for(const n of Object.keys(S.attempts)){const a=S.attempts[n];if(!a||!a.graded)continue;setIds(Number(n)).forEach((id,i)=>{const q=Q[id];if(!q)return;const w=a.ans[id]!==q.ans,sh=(a.dk&&a.dk[id])||(a.conf&&a.conf[id]&&a.conf[id].length);if(!w&&!sh)return;const t=(a.tut&&a.tut[id]&&a.tut[id].m)||q.pt||"";if(t)out.push({n:Number(n),i,q,w,t});});}return out.sort((x,y)=>x.q.id-y.q.id);}
 function renderReview(){const ids=activeReview().sort((a,b)=>(S.review.items[b].added||0)-(S.review.items[a].added||0));
   const done=Object.keys(S.review.items).length-ids.length,mem=memList(),tab=V.tab==="mem";
@@ -895,7 +911,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"상한 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1222-053943";
+const APPVER="1222-062025";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
