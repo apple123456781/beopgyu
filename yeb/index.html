@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f766e"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="예방 회독">
-<title>예방 의지 6시간 회독</title>
+<title>예방 의지 회독</title>
 <style>
 :root{--bg:#f1f5f4;--sf:#fff;--ink:#16211f;--mut:#5f6f6c;--line:#d9e2e0;--ac:#0f766e;--ac2:#e6f4f1;--bad:#c2410c;--bad2:#fff1e8;--ok:#15803d;--ok2:#e9f7ee;--warn:#b45309}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
@@ -57,7 +57,7 @@ a{color:var(--ac)}
 <b>설정</b>
 <label>앱 암호</label><input id="k-pass" autocomplete="off" autocapitalize="off">
 <label>Claude API 키 (설명·질문 답변에 사용)</label><input id="k-claude" type="password" autocomplete="off">
-<label>OpenAI API 키 (말로 묻기에 사용, 없으면 기기 음성 인식)</label><input id="k-openai" type="password" autocomplete="off">
+<input id="k-openai" type="hidden">
 <label>기록 동기화 토큰 (다른 과목 앱과 같은 것)</label><input id="k-gh" type="password" autocomplete="off">
 <p class="mut" id="setmsg"></p>
 <div class="row"><button type="button" id="setclose">닫기</button><button class="pri" id="setsave" value="ok">저장</button></div>
@@ -65,7 +65,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222033419",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222033854",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -146,7 +146,7 @@ async function makeOvw(bi){const b=D.blocks[bi];if(!b||b.note||S.ovw[bi]||busy[b
   try{const imgs=[];for(const p of b.pages.slice(0,6))imgs.push((await blobOf("r",p)).b);const out=await ai(ovwPrompt(bi),imgs,t=>{const e=el();if(e)e.innerHTML=ovwHTML(t);});S.ovw[bi]=out;save();const e=el();if(e)e.innerHTML=ovwHTML(out);}
   catch(e){const x=el();if(x)x.innerHTML='<span class="mut">'+esc(aiErr(e))+'</span> <button class="ghost" data-act="retry">다시</button>';}
   finally{busy[bi]=false;}}
-function prefetch(bi){if(keys().claude)makeOvw(bi);}
+function prefetch(bi){}
 /* ---------- 강의 듣기 / 말로 묻기 ---------- */
 const AU=new Audio();let auOk=false;const SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 document.addEventListener("click",()=>{if(auOk)return;auOk=true;try{AU.src=SIL;AU.play().catch(()=>{});}catch(e){}},{capture:true});
@@ -196,7 +196,7 @@ async function sendAsk(spoken){const inp=$("#askin");const q=inp.value.trim();if
       else if(V.kind==="r"){imgs.push((await blobOf("r",p)).b);ctx=`첨부 그림은 「2026 예방의학 의지」 ${p}쪽이다.`+(S.ovw[S.cur]?"\n\n앞서 준 개괄:\n"+ovwParse(S.ovw[S.cur]).text:"");}
       else{imgs.push((await blobOf("q",p)).b,(await blobOf("a",D.qm[p].a)).b);ctx=`첫 그림은 의지 문제 [${p}], 둘째 그림은 의지의 정답·해설 줄이다. 정답은 ${D.ans[p]}번, 학생이 고른 답은 ${S.ans[p]||"없음"}번이다.`;}
     const t=await ai(`너는 한의사 국가시험 예방의학 과외 선생이다. ${ctx}\n\n학생 질문: ${q}\n\n교재 내용을 근거로 짧고 정확하게 답한다. 교재에 없는 보충은 (보충)이라고 표시한다. 한국어로만, 5문장 안쪽으로.`,imgs,x=>{out.innerHTML=md(x);});
-    out.innerHTML=md(t);const key=V.kind+p;(S.chat[key]=S.chat[key]||[]).push({q,a:t,at:Date.now()});save();if(spoken)say(t);}
+    out.innerHTML=md(t);const key=V.kind+p;(S.chat[key]=S.chat[key]||[]).push({q,a:t,at:Date.now()});save();}
   catch(e){out.innerHTML='<span class="mut">'+esc(aiErr(e)||"멈췄습니다.")+'</span>';}}
 /* ---------- 화면 ---------- */
 let V=null,tick=null,warned=false;
@@ -204,11 +204,11 @@ function stopTick(){clearInterval(tick);tick=null;}
 function totals(){let r=0,q=0,sc=0,n=0;for(const i in S.done){const d=S.done[i];r+=d.read||0;q+=d.quiz||0;sc+=d.score||0;n+=d.total||0;}return{r,q,sc,n};}
 function home(){stopTick();hush();V=null;const t=totals(),nd=Object.keys(S.done).length,all=D.blocks.length,plan=D.blocks.reduce((a,b)=>a+b.read+b.quiz,0);
   const running=S.phase!=="idle"&&S.phase!=="fin";
-  let h=`<main><div class="row"><div><h1>예방 의지 6시간 회독</h1><div class="mut">의지 124쪽 · 문제 222개 · 블록 ${all}개 · 계획 ${Math.floor(plan/60)}시간 ${plan%60?plan%60+"분":""}</div></div><button class="fix" id="setbtn" aria-label="설정">⚙︎</button></div>
+  let h=`<main><div class="row"><div><h1>예방 의지 회독</h1><div class="mut">의지 124쪽 · 문제 222개 · 블록 ${all}개 · 계획 ${Math.floor(plan/60)}시간 ${plan%60?plan%60+"분":""}</div></div><button class="fix" id="setbtn" aria-label="설정">⚙︎</button></div>
   <div class="card"><div class="row"><div><b>${nd} / ${all} 블록</b><div class="mut">쓴 시간 ${fmt(t.r+t.q)}${t.n?` · 정답 ${t.sc}/${t.n}`:""}</div></div>
-  <button class="fix" id="go">${S.phase==="fin"?"끝났습니다":running&&!S.free?"회독 이어서":nd?"다음 블록 회독":"시간 재고 회독"}</button></div><button class="pri" id="book" style="width:100%;margin:10px 0 2px">필기본 보기</button><div class="prog"><i style="width:${nd/all*100}%"></i></div>
-  <div class="mut">「필기본 보기」는 시간 없이 의지를 필기와 함께 넘겨 봅니다. 「회독」은 읽는 시간이 정해져 있고, 시간이 끝나면 그 자리에서 바로 그 범위 의지 문제로 넘어가고, 다 풀고 채점해야 다음 블록이 열립니다.</div>
-  ${keys().claude?"":'<div class="note">Claude API 키가 없어 설명은 나오지 않습니다. 설정에서 넣을 수 있습니다.</div>'}</div><div class="card">`;
+  <button class="pri fix" id="go">${S.phase==="fin"?"끝났습니다":running&&!S.free?"이어서 하기":nd?"다음 블록 시작":"시작"}</button></div><button id="book" style="width:100%;margin:10px 0 2px">시간 없이 필기본만 보기</button><div class="prog"><i style="width:${nd/all*100}%"></i></div>
+  <div class="mut">블록마다 정해진 시간 안에 필기본을 읽습니다. 시간이 끝나면 그 자리에서 바로 그 범위 의지 문제로 넘어가고, 다 풀고 채점해야 다음 블록이 열립니다.</div>
+  </div><div class="card">`;
   D.blocks.forEach((b,i)=>{const d=S.done[i];h+=`<div data-b="${i}" class="blk ${d?"done":i===S.cur&&running?"cur":""}"><div class="no">${d?"✓":i+1}</div><div class="b">${esc(b.title)}<small>의지 ${b.pages[0]}${b.pages.length>1?"~"+b.pages[b.pages.length-1]:""}쪽 · 읽기 ${b.read}분${b.qs.length?` · 문제 ${b.qs.length}개 ${b.quiz}분`:""}</small></div>${d&&d.total?`<div class="sc">${d.score}/${d.total}</div>`:""}</div>`;});
   h+=`</div><p class="mut">다른 과목: <a href="../">법규</a> · <a href="../bonc/">본초</a> · <a href="../sang/">상한</a><br><span id="synote"></span></p></main>`;app.innerHTML=h;
   $("#setbtn").onclick=openSet;app.querySelectorAll(".blk").forEach(el=>el.onclick=()=>{const i=Number(el.dataset.b);if(running&&!S.free&&i===S.cur){resume();return;}if(running&&!S.free&&!confirm((S.cur+1)+"번 블록을 하는 중입니다. 그만두고 "+(i+1)+"번 블록을 시작할까요?"))return;startBlock(i);});$("#book").onclick=startFree;$("#go").onclick=()=>{if(S.phase==="fin")return;if(running&&!S.free)resume();else startBlock(S.free?D.blocks.findIndex((b,i)=>!S.done[i]):S.cur);};sySet();}
@@ -216,17 +216,17 @@ function startFree(){stopTick();const bi=D.blocks.findIndex((b,i)=>!S.done[i]);S
 function startBlock(i){S.free=false;S.cur=i;S.phase="read";S.pg=-1;S.left=0;S.end=Date.now()+D.blocks[i].read*60000;S.readStart=Date.now();if(!S.started)S.started=Date.now();warned=false;save();prefetch(i);read();}
 function resume(){if(S.phase==="read")read();else if(S.phase==="quiz")quiz();else if(S.phase==="review")review();else home();}
 function readLeft(){return S.left?S.left:S.end-Date.now();}
-function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.freeCur=bi;S.freePg=S.pg;}if((b.note||(D.notes&&b.pages.some(x=>D.notes[x])))&&S.pg<0)S.pg=0;const F=!!S.free;const isO=S.pg<0,p=isO?bi:(b.pages[S.pg]||b.pages[0]);V={kind:isO?"o":"r",p};const ov=isO?[]:(D.ov[p]||[]);const ck=V.kind+p;
-  const askBox=`<div class="card"><div id="qas">${(S.chat[ck]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div><div class="ask"><input id="askin" placeholder="${isO?"이 범위에서":"이 쪽에서"} 궁금한 것 묻기" enterkeyhint="send"><button class="fix mic" id="mic" aria-label="말로 묻기">🎤</button><button class="fix pri" id="asksend">묻기</button></div></div>`;
+function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.freeCur=bi;S.freePg=S.pg;}if(S.pg<0)S.pg=0;const F=!!S.free;const isO=S.pg<0,p=isO?bi:(b.pages[S.pg]||b.pages[0]);V={kind:isO?"o":"r",p};const ov=isO?[]:(D.ov[p]||[]);const ck=V.kind+p;
+  const askBox=`<div class="card"><div id="qas">${(S.chat[ck]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div><div class="ask"><input id="askin" placeholder="${isO?"이 범위에서":"이 쪽에서"} 궁금한 것 묻기" enterkeyhint="send"><button class="fix pri" id="asksend">묻기</button></div></div>`;
   let h=`<div class="bar"><button class="fix ghost" id="homebtn" aria-label="목록">☰</button><div class="t"><b>${bi+1}. ${esc(b.title)}</b><span>${isO?"먼저 읽는 개괄":`의지 ${p}쪽 · ${S.pg+1}/${b.pages.length}쪽`}${F?" · 필기본 보기":b.qs.length?` · 끝나면 문제 ${b.qs.length}개`:""}</span></div>${F?"":'<div class="clock" id="clock"></div>'}</div><main>`;
   if(isO)h+=`<div class="card"><div class="mut">의지 ${b.pages[0]}${b.pages.length>1?"~"+b.pages[b.pages.length-1]:""}쪽을 읽기 전에 훑는 개괄입니다. 읽고 나서 교재로 넘어가세요.</div><div class="exp ovw" id="ovw">${S.ovw[bi]?ovwHTML(S.ovw[bi]):'<span class="mut">'+(keys().claude?"개괄을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div></div>${askBox}`;
   else h+=`${ov.length?`<div class="chips">${ov.map(n=>`<span class="chip">의련플레이와 겹침 · 주제 ${n} ${esc(D.topics[n].t)}</span>`).join("")}</div>`:""}
   <div class="book"><div><div class="pgw" id="pgw"><div class="pgi"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"><div id="marks"></div><canvas id="ink"></canvas></div></div>
   <div class="tools"><button class="fix" id="penbtn">필기</button><span id="pentools" style="display:none;gap:6px;flex:1">${["#d92d20","#1d4ed8","#111827"].map(c=>`<button class="fix sw" data-c="${c}" aria-label="펜 색" style="background:${c}"></button>`).join("")}<button class="fix" id="undo">되돌리기</button></span><span style="flex:1"></span><button class="fix" id="zoom">크게</button></div><div class="mut" style="text-align:center">옆으로 밀면 쪽이 넘어갑니다${D.notes&&D.notes[p]?"":" · 이 쪽은 아직 필기를 달지 않았습니다"}</div></div>
   <div class="nlist">${D.notes&&D.notes[p]?D.notes[p].n.map((n,k)=>`<div class="nt ${n.c}" id="nt${k}"><span class="no">${k+1}</span><span class="tg">${esc(n.t)}</span>${n.h}</div>`).join(""):""}</div></div>
-  ${S.ovw[bi]?`<details class="card"><summary><b>개괄 다시 보기</b></summary><div class="exp ovw">${ovwHTML(S.ovw[bi])}</div></details>`:""}${askBox}`;
+  ${askBox}`;
   if(F)h+=`</main><div class="foot"><button id="fprev" ${bi===0&&S.pg===0?"disabled":""}>이전 쪽</button>${b.qs.length?'<button class="fix" id="ftimed">이 범위 문제</button>':""}<button class="pri" id="fnext" ${bi===D.blocks.length-1&&S.pg>=b.pages.length-1?"disabled":""}>다음 쪽</button></div>`;
-  else h+=`</main><div class="foot"><button id="prev" ${isO||((b.note||(D.notes&&b.pages.some(x=>D.notes[x])))&&!S.pg)?"disabled":""}>${S.pg===0&&!(b.note||(D.notes&&b.pages.some(x=>D.notes[x])))?"개괄":"이전 쪽"}</button><button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${isO?'<button class="pri" id="next">교재 읽기</button>':S.pg<b.pages.length-1?'<button class="pri" id="next">다음 쪽</button>':`<button class="pri" id="toq">${b.qs.length?"문제 풀기":"마치기"}</button>`}</div>`;
+  else h+=`</main><div class="foot"><button id="prev" ${S.pg?"":"disabled"}>이전 쪽</button><button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${isO?'<button class="pri" id="next">교재 읽기</button>':S.pg<b.pages.length-1?'<button class="pri" id="next">다음 쪽</button>':`<button class="pri" id="toq">${b.qs.length?"문제 풀기":"마치기"}</button>`}</div>`;
   app.innerHTML=h;fillImgs();scrollTo(0,0);
   if(isO){if(!S.ovw[bi]&&keys().claude)makeOvw(bi);$("#ovw").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.innerHTML='<span class="mut">개괄을 쓰는 중입니다.</span>';makeOvw(bi);}};}
   else{paintMarks();inkWire();penPaint();const im=app.querySelector("img.pg");im.addEventListener("load",inkDraw);inkDraw();
@@ -235,14 +235,14 @@ function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.fr
     $("#marks").parentNode.addEventListener("click",e=>{const d=e.target.closest(".dot");if(!d)return;const t=$("#nt"+d.dataset.n);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});t.classList.add("flash");setTimeout(()=>t.classList.remove("flash"),1200);}});
     let sx=0,sy=0;const pw=$("#pgw");pw.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
     pw.addEventListener("touchend",e=>{if(pen||pw.classList.contains("zoom")||e.changedTouches[0].touchType==="stylus")return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>50)return;const b2=dx<0?($("#next")||$("#fnext")||null):($("#prev")||$("#fprev"));if(b2&&!b2.disabled)b2.click();},{passive:true});}
-  $("#homebtn").onclick=home;$("#asksend").onclick=()=>sendAsk(false);$("#askin").onkeydown=e=>{if(e.key==="Enter")sendAsk(false);};$("#mic").onclick=micToggle;
+  $("#homebtn").onclick=home;$("#asksend").onclick=()=>sendAsk(false);$("#askin").onkeydown=e=>{if(e.key==="Enter")sendAsk(false);};
   if(F){$("#fprev").onclick=()=>{if(S.pg>0)S.pg--;else{S.cur--;S.pg=D.blocks[S.cur].pages.length-1;}hush();save();read();};$("#fnext").onclick=()=>{if(S.pg<b.pages.length-1)S.pg++;else{S.cur++;S.pg=0;}hush();save();read();};if($("#ftimed"))$("#ftimed").onclick=()=>{S.free=false;S.fromFree=true;S.readUsed=0;S.phase="quiz";S.qStart=Date.now();save();quiz();};return;}
   $("#prev").onclick=()=>{S.pg--;hush();save();read();};if($("#next"))$("#next").onclick=()=>{S.pg++;hush();save();read();};if($("#toq"))$("#toq").onclick=()=>toQuiz(false);
   if($("#pause"))$("#pause").onclick=()=>{hush();if(S.left){S.end=Date.now()+S.left;S.left=0;}else{S.left=Math.max(1000,S.end-Date.now());}save();read();};
   const paint=()=>{const c=$("#clock");if(!c||!V||(V.kind!=="r"&&V.kind!=="o"))return;const l=readLeft();c.textContent=fmt(Math.max(0,l));c.classList.toggle("low",l<60000);
     if(!S.left&&l<=60000&&l>58000&&!warned){warned=true;try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
     if(!S.left&&l<=0)toQuiz(true);};paint();tick=setInterval(paint,500);}
-function toQuiz(forced){stopTick();hush();if(rec){try{rec.stop();}catch(e){}rec=null;}const b=B();const used=b.read*60000-Math.max(0,readLeft());S.readUsed=used;S.left=0;
+function toQuiz(forced){stopTick();hush();const b=B();const used=b.read*60000-Math.max(0,readLeft());S.readUsed=used;S.left=0;
   if(!b.qs.length){S.done[S.cur]={read:used,quiz:0,score:0,total:0,at:Date.now()};nextBlock();return;}
   S.phase="quiz";S.qStart=Date.now();save();prefetch(S.cur+1);
   if(forced){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="box"><div class="big">⏰</div><h2>읽는 시간이 끝났습니다</h2><p>이제 이 범위 의지 문제 ${b.qs.length}개를 풉니다. 다 풀고 채점해야 다음 블록으로 넘어갑니다.</p><button class="pri" style="width:100%">문제 풀기</button></div>`;document.body.appendChild(o);o.querySelector("button").onclick=()=>{o.remove();quiz();};quiz();}
@@ -308,5 +308,5 @@ setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 async function boot(){const raw=await dec("data.enc");D=JSON.parse(new TextDecoder().decode(raw));load();if(S.cur>=D.blocks.length)S.cur=D.blocks.length-1;
   if(S.phase==="read"||S.phase==="quiz"||S.phase==="review")resume();else if(S.phase==="fin")fin();else home();sySync();checkVer();}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-boot().catch(()=>{cKey=null;D=null;app.innerHTML='<main><h1>예방 의지 6시간 회독</h1><p class="mut">앱 암호가 필요합니다. 다른 과목 앱과 같은 암호입니다.</p><button class="pri" id="pw">암호 넣기</button></main>';$("#pw").onclick=()=>openSet("");openSet("");});
+boot().catch(()=>{cKey=null;D=null;app.innerHTML='<main><h1>예방 의지 회독</h1><p class="mut">앱 암호가 필요합니다. 다른 과목 앱과 같은 암호입니다.</p><button class="pri" id="pw">암호 넣기</button></main>';$("#pw").onclick=()=>openSet("");openSet("");});
 </script></body></html>
