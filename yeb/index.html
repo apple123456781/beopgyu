@@ -54,7 +54,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222023538",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222023629",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -71,7 +71,7 @@ async function blobOf(kind,n){const k=kind+n;if(urls[k])return urls[k];const b=n
 function fillImgs(){for(const im of document.querySelectorAll("img[data-k]:not([src])")){blobOf(im.dataset.k,Number(im.dataset.n)).then(x=>{im.src=x.u;}).catch(()=>{im.alt="그림을 불러오지 못했습니다";});}}
 /* ---------- 상태 ---------- */
 let S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0};
-function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}if(S.expv!==2){S.exp={};S.expv=2;}}
+function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}if(S.expv!==3){S.exp={};S.expv=3;}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LS+"-rev",String(Date.now()));}catch(e){}syLater();}
 const B=()=>D.blocks[S.cur];
 const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return(neg?"+":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");};
@@ -99,7 +99,14 @@ function expPrompt(p,mins){const ov=D.ov[p]||[];const ref=D.topics[ov[0]||8];let
    - 의련에 있는 것: 소제목 옆에 "☞ 련 p.○○" 표시가 있거나, 아래 의련플레이 자료에 같은 개념이 있는 것.
    - 의련에 없는 것: 그 밖의 것.
 2. 첫 줄에 "🔁 의련플레이와 겹침: " 뒤에 의련에 있는 개념 이름만 쉼표로 나열한다(주제 번호를 알면 괄호로). 이 개념들은 설명하지 않는다. 하나도 없으면 "🔁 의련플레이와 겹침: 없음".
-3. 그다음 의련에 없는 개념을 교재 순서대로 하나씩 "🆕 개념 이름"으로 시작해 설명한다. 밀도는 아래 '의련플레이 밀도 예시' 정도로 맞춘다. 곧, 정의 한 줄 → 왜 그런지 또는 어떻게 돌아가는지 → 구체적인 예 하나 → 헷갈리는 것과 가르는 기준. 교재 문장을 그대로 옮기거나 되풀이하지 말고, 교재만 읽어서는 이해가 안 되는 부분을 채운다. 용어는 교재 표현 그대로 쓴다.
+3. 그다음 의련에 없는 개념을 교재 순서대로 하나씩 "🆕 개념 이름"으로 시작해 쓴다. 말을 늘이지 말고 정보 밀도를 높인다. 개념 하나에 아래 줄만, 줄마다 한 문장 이내로 쓴다.
+   - 무엇: 한 줄 정의. 교재 표현 그대로.
+   - 왜 있나: 이 개념이 무슨 문제를 풀려고 만들어졌는지, 무엇을 하는 데 쓰는지.
+   - 원리: 이것 하나만 알면 나머지가 따라 나오는 핵심 구조나 기준. 낱낱의 사실을 나열하지 말고 그것들을 묶는 축을 준다.
+   - 구별: 같은 쪽이나 앞에서 나온 비슷한 개념과 무엇이 다른지. "A는 ~ / B는 ~"처럼 같은 기준 위에 나란히 놓는다. 비교할 것이 없으면 이 줄은 뺀다.
+   - 예: 꼭 필요할 때만 한 줄.
+   서로 엮이는 개념이 셋 이상이면 낱개로 쓰지 말고 가르는 기준을 먼저 한 줄로 적은 뒤 그 기준에 따라 한 줄씩 나란히 적는다.
+   교재 문장을 그대로 옮기거나 되풀이하지 않는다. 외우는 것은 학생이 알아서 하므로 암기법이나 격려는 쓰지 않는다.
 4. 단순 나열(연도, 이름, 목록)처럼 이해할 것이 없는 항목은 설명하지 말고 "외울 것: …" 한 줄로만 묶는다.
 5. 교재에 없는 내용으로 설명을 보탤 때는 일반적으로 확립된 내용만 쓰고 그 줄 앞에 (보충)이라고 적는다. 확실하지 않으면 쓰지 않는다. 그림에서 글자가 잘 안 읽히면 지어내지 말고 "교재 확인"이라고 적는다.
 6. 줄은 짧게 끊고 표는 쓰지 않는다. 의련에 없는 개념이 많으면 ★ 표시·굵은 글씨·밑줄이 있는 것부터 쓴다.
@@ -207,7 +214,7 @@ function fin(){stopTick();const t=totals();const wrong=[];D.blocks.forEach(b=>b.
 function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
 $("#setclose").onclick=()=>$("#setdlg").close();
 $("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();sySync();if(!V)home();}};
-$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0,expv:2};save();$("#setdlg").close();home();};
+$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0,expv:3};save();$("#setdlg").close();home();};
 /* ---------- 기록 동기화 (bokseup-data) ---------- */
 const SY={busy:false,sha:null,t:null,note:""};
 function sySet(t){if(typeof t==="string")SY.note=t;const el=$("#synote");if(el)el.textContent=keys().gh?("기록 동기화: "+(SY.note||"켜짐")):"기록 동기화 토큰이 없어 이 기기에만 저장됩니다.";}
@@ -215,7 +222,7 @@ function syLater(){if(!keys().gh)return;clearTimeout(SY.t);SY.t=setTimeout(sySyn
 const u8b=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o);},b8u=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,"")),x=>x.charCodeAt(0)));
 function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref=main&t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
 function syMerge(L,R){const o=JSON.parse(JSON.stringify(L));const ord={idle:0,read:1,quiz:2,review:3,fin:4};
-  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];if(R.expv===2)for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
+  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];if(R.expv===3)for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
   for(const k in R.done||{})if(!o.done[k]||(R.done[k].at||0)>(o.done[k].at||0))o.done[k]=R.done[k];
   for(const k in R.chat||{})if(!o.chat[k]||R.chat[k].length>o.chat[k].length)o.chat[k]=R.chat[k];
   if(R.cur>o.cur||(R.cur===o.cur&&ord[R.phase]>ord[o.phase])){for(const k of["cur","phase","end","left","qStart","pg","readUsed","readStart"])o[k]=R[k];}
@@ -225,7 +232,7 @@ async function sySync(tries){const k=keys();if(!k.gh||SY.busy||!D)return;SY.busy
     if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=JSON.parse(b8u(c));}catch(e){remote=null;}}
     else if(r.status===404)SY.sha=null;else if(r.status===401||r.status===403){sySet("토큰이 맞지 않거나 기한이 지났습니다.");return;}else throw 0;
     const lr=Number(localStorage.getItem(LS+"-rev")||0),base=Number(localStorage.getItem(LS+"-base")||0);let push=false;
-    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);if(S.expv!==2){S.exp={};S.expv=2;}localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
+    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);if(S.expv!==3){S.exp={};S.expv=3;}localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
       localStorage.setItem(LS,JSON.stringify(S));if(!V&&!tick)home();else if(before!==S.phase+S.cur&&!tick)resume();}
     else if(lr>base||!remote)push=true;
     if(push){const rev=Math.max(Date.now(),lr),body={message:"sync",branch:"main",content:u8b(JSON.stringify({rev,S}))};if(SY.sha)body.sha=SY.sha;const p=await syApi("PUT",body);
