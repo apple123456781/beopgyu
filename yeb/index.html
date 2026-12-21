@@ -79,7 +79,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222053259",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222053503",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -321,7 +321,7 @@ function pqWire(){const col=document.querySelector(".pcol,.pgs");if(!col)return;
 /* 두 점 사이 선분까지 따져 가까운지 */
 function hNear(a,p,lim){for(let k=0;k+3<a.length;k+=2){const dx=a[k+2]-a[k],dy=a[k+3]-a[k+1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[k])*dx+(p[1]-a[k+1])*dy)/L));if(Math.hypot(a[k]+t*dx-p[0],a[k+1]+t*dy-p[1])<(lim||90))return true;}return false;}
 function pqUndo(){const u=PQ.undo.pop();if(!u)return;if(u.q){const A=S.hs[u.n]=S.hs[u.n]||[];if(u.d)A.push(u.q);else{const i=A.indexOf(u.q);if(i>=0)A.splice(i,1);}save();pqDraw(u.n);return;}const a=inkOf(u.n,PQ.r);if(u.d)a.push(u.s);else{const i=a.lastIndexOf(u.s);if(i>=0)a.splice(i,1);}save();pqAll();}
-function quizPen(){stopTick();const b=B(),r=rdOf(S.cur),pg=canPg(S.cur,r),ex=n=>S.ans[n]&&!hasInk(n,r)?`<span class="pa">고른 답 ${NUM[S.ans[n]-1]}</span>`:"";V=null;Object.assign(PQ,{qs:b.qs,r,color:lsG("yeb-c1","#2563eb"),tool:"pen",undo:[],st:null,solo:false,dim:true,hs:"r"});const past=roundsOf(S.cur).filter(x=>x<r);PQ.show=PQ.past?[...past,r]:[r];
+function quizPen(){stopTick();const b=B(),r=rdOf(S.cur),pg=canPg(S.cur,r),ex=()=>"";V=null;Object.assign(PQ,{qs:b.qs,r,color:lsG("yeb-c1","#2563eb"),tool:"pen",undo:[],st:null,solo:false,dim:true,hs:"r"});const past=roundsOf(S.cur).filter(x=>x<r);PQ.show=PQ.past?[...past,r]:[r];
   app.innerHTML=`<div class="bar"><div class="t"><b>${S.cur+1}. 문제 풀기 · ${b.qs.length}개${r>1?` · ${r}회독`:""}</b><span>답에는 ✓, 선지에는 ○ × △</span></div><div class="clock" id="clock"></div></div>
   <div class="ptool">${penSw()}${hlSw()}<button id="per">지우개</button><button id="pun">되돌리기</button><button id="pfi">손가락</button>${past.length?`<button id="ppa">지난 필기</button>`:""}<button id="ptx">글씨로</button></div>
   <main class="pm">${pg?`<div class="pgs">${pagesOf(S.cur).map(p=>pgHTML(p,b.qs,ex)).join("")}</div>`:pqHTML(b.qs,ex)}</main><div class="foot"><button class="fix" id="reread">다시 읽기</button><button class="pri" id="grade">채점하기</button></div>`;
@@ -359,8 +359,8 @@ async function readInk(ns,r){const imgs=[];for(const n of ns)imgs.push(await sho
   const t=await ai(`그림 ${ns.length}장은 객관식 문제(선지 ①~⑤)를 학생이 분홍색 펜으로 푼 것이다. 그림 순서대로 문제 번호는 ${ns.join(", ")}이다. 인쇄된 검은 글씨가 아니라 분홍색 필기만 읽는다. 문제의 정답을 네가 풀어서 추측하지 않는다.
 
 문제마다 읽을 것
-- pick: 학생이 최종으로 고른 답 번호(1~5). 이 학생은 답에 체크(✓, V 모양)를 한다. 체크가 있는 선지가 답이고, 문제 옆에 답 번호를 크게 쓴 것도 답으로 본다. 체크가 있으면 동그라미는 답이 아니라 선지 표시다. 체크가 없으면, 발문이 옳은 것을 묻는지 옳지 않은 것을 묻는지 보고 하나만 다르게 표시된 선지를 답으로 본다. 알 수 없으면 0.
-- marks: 선지별 표시. ○(번호에 친 동그라미도 포함)는 "O", ×나 줄로 그어 지운 것은 "X", △나 물음표는 "T". 답을 나타내는 체크는 넣지 않는다. 표시가 없는 선지는 뺀다.
+- pick: 학생이 최종으로 고른 답 번호(1~5). 이 학생은 답에 체크(✓, V 모양)를 한다. 체크가 있는 선지가 답이고, 문제 옆에 답 번호를 크게 쓴 것도 답으로 본다. 체크가 선지 번호 위에 겹쳐 있어도 그 선지의 체크다. 체크가 있으면 동그라미는 답이 아니라 선지 표시다. 체크가 하나도 없고 선지 번호 하나에만 동그라미를 쳤으면 그 번호가 답이다. 그것도 없으면, 발문이 옳은 것을 묻는지 옳지 않은 것을 묻는지 보고 하나만 다르게 표시된 선지를 답으로 본다. 알 수 없으면 0.
+- marks: 선지별 표시. ○(번호에 친 동그라미도 포함)는 "O", ×나 줄로 그어 지운 것은 "X", △나 물음표는 "T". 답을 나타내는 체크는 넣지 않는다. 표시가 없는 선지는 뺀다. ×는 번호가 아니라 선지 문장 속 틀린 낱말 위에 치는 경우가 많다. 선지 문장 어디에 있든 그 선지의 "X"다. 선지 끝이나 옆의 물음표는 "T"다. 밑줄, 물결줄, 발문(문제 문장) 낱말에 친 동그라미, 발문에서 선지로 그은 화살표는 표시로 세지 않는다. 두 줄짜리 선지는 둘째 줄의 표시도 그 선지 것이다.
 - sure: pick이 분명하면 true, 체크가 둘 이상이거나 ×와 구별이 안 되거나 겹쳤거나 두 개로 보이거나 흐리면 false.
 
 설명 없이 JSON 하나만 쓴다. 예: {"7":{"pick":3,"sure":true,"marks":{"1":"X","2":"T"}}}`,imgs);
@@ -371,7 +371,7 @@ let grading=false;
 async function gradePen(b,r){if(grading)return;grading=true;const bi=S.cur,used=Date.now()-S.qStart,ink=b.qs.filter(n=>hasInk(n,r)),res={};let err=null,dn=0;
   const o=document.createElement("div");o.className="ov";o.innerHTML='<div class="box"><h2>필기를 읽는 중입니다</h2><p class="mut" id="gp"></p></div>';document.body.appendChild(o);const pr=()=>{o.querySelector("#gp").textContent=`${dn} / ${ink.length}문제`;};pr();
   await pool(chunk(ink,4).map(ns=>async()=>{try{Object.assign(res,await readInk(ns,r));}catch(e){err=e;}dn+=ns.length;pr();}),3);
-  for(const n of b.qs)if(!res[n])res[n]={pick:hasInk(n,r)?0:S.ans[n]||0,sure:!hasInk(n,r)&&!!S.ans[n],m:{}};
+  for(const n of b.qs)if(!res[n])res[n]={pick:0,sure:false,m:{}};
   const ask=b.qs.filter(n=>!res[n].pick||!res[n].sure);
   const fin=()=>{o.remove();grading=false;for(const n of b.qs)S.ans[n]=res[n].pick;finishQuiz(bi,used,n=>res[n].m);};
   if(!ask.length){fin();return;}
