@@ -24,6 +24,7 @@ html{background:#eef0f5}
 h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tbox{margin-top:12px;padding:10px 14px;border:1px dashed var(--accent);border-radius:14px;background:var(--surface);font-size:15px}.th{font-weight:700;color:var(--accent);margin-bottom:4px}.tq{white-space:pre-line;line-height:1.55}.tos{display:flex;flex-direction:column;gap:6px;margin-top:8px}.tb{text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:inherit;color:inherit;cursor:pointer}.tb.tsel{border-color:var(--accent);background:var(--soft)}.tb.tok{border-color:var(--ok);background:var(--ok-bg)}.tb.tbad{border-color:var(--bad);background:var(--bad-bg)}.tans{margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--ok-bg);white-space:pre-line}.tshow{margin-top:8px}
 </style>
 </head>
 <body>
@@ -486,8 +487,22 @@ function explHTML(q,my,cf,reveal){let o="";
   let h=`<div class="stem">${esc(q.q)}</div>${qimg(q)}${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ul class="opts">${o}</ul>`;
   if(reveal){h+=`<div class="key"><b>핵심</b> ${esc(q.pt)}</div>`;
     if(q.extra.length)h+=`<details class="extra"><summary>추가 확인 ${q.extra.length}개</summary>${q.extra.map(e=>`<p style="margin:6px 0 0">${esc(e[0])}<br><b>→ ${esc(e[1])}</b></p>`).join("")}</details>`;
-    h+=`<p class="muted small" style="margin:10px 0 0">${esc(q.ch)} · 의지 [${q.id}]${q.chk?" · 책의 정답 표기가 스캔에서 안 읽혀 본문 내용으로 정답을 정했습니다. 책과 한 번 대조해 주세요.":""}</p>`;}
+    h+=`<p class="muted small" style="margin:10px 0 0">${esc(q.ch)} · 의지 [${q.id}]${q.chk?" · 책의 정답 표기가 스캔에서 안 읽혀 본문 내용으로 정답을 정했습니다. 책과 한 번 대조해 주세요.":""}</p><div class="tailslot" data-tid="${q.id}">${tailHTML(q.id)}</div>`;}
   return h;}
+/* ---------- 꼬리 문제 (비공개 저장소 bokseup-data/tails 에서 받음) ---------- */
+let TAIL={};try{TAIL=JSON.parse(localStorage.getItem(LS+"-tail")||"{}")||{};}catch(e){TAIL={};}
+function tailHTML(id){const M=TAIL[id];if(!M||!M.length)return"";const L="abcdef";
+  return M.map((m,k)=>{const mc=m.t==="mc",A=mc?m.a:[];let h=`<div class="tbox" data-a="${A.join(",")}"><div class="th">☑ 꼬리 문제${M.length>1?" "+(k+1):""}${mc&&A.length>1?` <span class="muted small">정답 ${A.length}개</span>`:""}</div><div class="tq">${esc(m.q)}</div>`;
+    if(!mc&&m.o&&m.o.length)h+=`<div class="tq" style="margin-top:4px">${esc(m.o.join("\n"))}</div>`;
+    if(mc)h+=`<div class="tos">${m.o.map((o,j)=>`<button type="button" class="tb" data-tj="${j}"><b>${L[j]}.</b> ${esc(o)}</button>`).join("")}</div>`;
+    const at=mc?A.map(j=>L[j]+". "+m.o[j]).join(" · "):m.a;
+    return h+`<div class="tans" hidden>정답 <b>${esc(at)}</b>${m.s?` <span class="muted small">${esc(m.s)}</span>`:""}</div><button type="button" class="btn sm tshow">정답 보기</button></div>`;}).join("");}
+function tailPaint(){document.querySelectorAll(".tailslot").forEach(el=>{if(!el.innerHTML.trim())el.innerHTML=tailHTML(el.dataset.tid);});}
+async function tailLoad(){const k=keys();if(!k.gh)return;try{const r=await fetch("https://api.github.com/repos/"+GH_REPO+"/contents/tails/"+LS.split("-")[0]+".json?ref="+GH_BR+"&t="+Date.now(),{cache:"no-store",headers:{Authorization:"Bearer "+k.gh,Accept:"application/vnd.github.raw+json"}});if(!r.ok)return;const j=await r.json();if(!j||typeof j!=="object")return;TAIL=j;try{localStorage.setItem(LS+"-tail",JSON.stringify(j));}catch(e){}tailPaint();}catch(e){}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest(".tb,.tshow");if(!t)return;const box=t.closest(".tbox");if(!box)return;e.preventDefault();e.stopPropagation();
+  const A=box.dataset.a?box.dataset.a.split(",").map(Number):[];
+  const done=()=>{box.classList.add("tdone");box.querySelectorAll(".tb").forEach(b=>{b.disabled=true;const j=+b.dataset.tj;if(A.includes(j))b.classList.add("tok");else if(b.classList.contains("tsel"))b.classList.add("tbad");});box.querySelector(".tans").hidden=false;const s=box.querySelector(".tshow");if(s)s.remove();};
+  if(t.classList.contains("tshow"))return done();if(box.classList.contains("tdone"))return;t.classList.toggle("tsel");if(box.querySelectorAll(".tsel").length>=A.length)done();},true);
 function chatOf(id){if(!S.chats[id])S.chats[id]={msgs:[],sum:"",focus:"",memos:[],at:0};if(!S.chats[id].msgs)S.chats[id].msgs=[];return S.chats[id];}
 function ctxText(q,my,cf){const same=Object.values(Q).filter(x=>x.law===q.law&&x.id!==q.id).map(x=>"- "+x.pt).join("\n").slice(0,9000);
   return`[문제] ${q.q}${q.box.length?"\n[보기] "+q.box.join(" / "):""}
@@ -812,7 +827,7 @@ async function sySync(tries){const k=keys();if(!k.gh||!k.pass||SY.busy||!loaded)
   }catch(e){sySet("동기화하지 못했습니다. 인터넷 연결을 확인해 주세요.");}finally{SY.busy=false;if(syRev()>syBase()&&keys().gh){clearTimeout(SY.t);SY.t=setTimeout(sySync,15000);}}}
 const syRaw=lsSave;lsSave=function(){syRaw();try{localStorage.setItem(LS+"-rev",Date.now());}catch(e){}if(keys().gh){clearTimeout(SY.t);SY.t=setTimeout(sySync,15000);}};
 try{if(!localStorage.getItem(LS+"-rev")&&localStorage.getItem(LS))localStorage.setItem(LS+"-rev","1");}catch(e){}
-const syLoadQ=loadQ;loadQ=async function(){await syLoadQ();sySync();};
+const syLoadQ=loadQ;loadQ=async function(){await syLoadQ();sySync();tailLoad();};
 document.addEventListener("visibilitychange",()=>{sySync();});setInterval(()=>{if(document.visibilityState==="visible")sySync();},60000);
 $("#syncbtn").onclick=()=>{$("#k-gh").value=keys().gh;sySet(keys().gh?SY.msg:"아직 토큰이 없습니다.");$("#syncdlg").showModal();};$("#syncclose").onclick=()=>$("#syncdlg").close();
 $("#syncsave").onclick=async()=>{const k=keys();k.gh=$("#k-gh").value.trim();localStorage.setItem(KEYS_LS,JSON.stringify(k));if(!k.gh){sySet("토큰을 지웠습니다. 이 기기는 동기화하지 않습니다.");return;}sySet("동기화하는 중입니다.");await sySync();};
@@ -840,7 +855,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1222-000855";
+const APPVER="1222-001700";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
