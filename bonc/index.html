@@ -109,6 +109,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .chart text{font-family:var(--font);font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
 .chart .val{fill:var(--ink);font-weight:700;font-size:14px}
 h2.sec{font-size:17px;color:var(--ink);font-weight:700;margin-bottom:10px}
+.hlb{display:flex;align-items:center;gap:3px;position:sticky;top:68px;z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:3px 10px;margin:0 0 12px;width:max-content;max-width:100%}.hlb span{font-size:13px;color:var(--muted);margin-right:4px;white-space:nowrap}.hlb button{border:0;background:none;min-width:38px;height:38px;border-radius:10px;padding:0;display:grid;place-items:center;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}.hlb .hlu{padding:0 8px;white-space:nowrap}.hlb i{display:block;width:26px;height:16px;border-radius:4px}.hlb button[aria-pressed="true"]{background:#e8ebef;box-shadow:inset 0 0 0 2px var(--ink)}
+@media (max-width:640px){.hlb{top:6px}}mark.hlm{color:inherit;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.study.hlon section.card,.study.hlon .log{touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:text}#hllay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;z-index:9}
 .study{display:grid;gap:16px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
 @media (max-width:900px){.study{grid-template-columns:1fr}}
 .qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -494,7 +496,7 @@ function ctxText(q,my,cf){const same=Object.values(Q).filter(x=>x.law===q.law&&x
   return`[문제] ${q.q}${q.box.length?"\n[보기] "+q.box.join(" / "):""}
 ${q.opts.map((o,i)=>`${i+1}) ${o}${q.cat&&q.cat[i]?" ["+q.cat[i]+"]":""} → ${q.ex[i]}`).join("\n")}${q.et?"\n의텐 위치: "+q.et:""}${q.mu&&q.mu.length?"\n무조건 법(의지): "+q.mu.join(" / "):""}
 [정답] ${q.ans}번  [핵심] ${q.pt}${(q.pg||[]).length?"  [교재 쪽] 의지 "+q.pg.join(", ")+"쪽":""}
-[학생의 답] ${my?my+"번":"안 씀"}${cf.length?"  [헷갈렸다고 표시한 선지] "+cf.join(", ")+"번":""}${Object.values(S.attempts).some(a=>a&&a.dk&&a.dk[q.id])?"  [학생이 문제 자체를 잘 모르겠다고 표시함 — 기초 개념부터 설명]":""}
+${hlOf(q.id).length?"[학생이 외우려고 형광펜으로 그은 것] "+hlOf(q.id).map(h=>h.t).join(" / ")+"\n":""}[학생의 답] ${my?my+"번":"안 씀"}${cf.length?"  [헷갈렸다고 표시한 선지] "+cf.join(", ")+"번":""}${Object.values(S.attempts).some(a=>a&&a.dk&&a.dk[q.id])?"  [학생이 문제 자체를 잘 모르겠다고 표시함 — 기초 개념부터 설명]":""}
 ${(S.chats[q.id]&&(S.chats[q.id].memos||[]).length)?"[학생이 문제를 풀면서 남긴 메모] "+S.chats[q.id].memos.map(m=>m.t).join(" / ")+"\n":""}${(()=>{const A=saidOf(q.id);if(!A)return"";return"[학생이 이 문제를 풀면서 한 말"+(A.spent&&A.spent[q.id]?" · 걸린 시간 "+fmt(A.spent[q.id]):"")+"] "+A.said[q.id].slice(0,900)+(A.tut&&A.tut[q.id]?"\n[이미 준 선생님 코멘트] "+A.tut[q.id].c:"")+"\n";})()}[같은 단원의 교재 요점]
 ${same}`;}
 let ctl=null,curStudy=null;
@@ -611,7 +613,7 @@ document.addEventListener("click",e=>{const f=e.target.closest("[data-faq]");if(
 /* ---------- 설정 · 기록 지우기 ---------- */
 $("#setbtn").onclick=()=>{$("#wipebox").hidden=true;$("#setdlg").showModal();};$("#setclose").onclick=()=>$("#setdlg").close();
 $("#wipebtn").onclick=()=>{const a=Object.keys(S.attempts).length,r=Object.keys(S.review.items||{}).length,c=Object.keys(S.chats).length,d=Object.keys(S.drafts||{}).length;
-  $("#wipemsg").textContent=`지워지는 것: 채점 기록 ${a}회, 복습함 ${r}문제, 질문·메모가 있는 문제 ${c}개, 풀던 답 ${d}회분, 이 기기에 보관한 녹음. 문제와 해설은 그대로 남습니다. 지우면 되돌릴 수 없습니다.`;$("#wipebox").hidden=false;};
+  $("#wipemsg").textContent=`지워지는 것: 채점 기록 ${a}회, 복습함 ${r}문제, 질문·메모가 있는 문제 ${c}개, 형광펜 그은 문제 ${hlIds().length}개, 풀던 답 ${d}회분, 이 기기에 보관한 녹음. 문제와 해설은 그대로 남습니다. 지우면 되돌릴 수 없습니다.`;$("#wipebox").hidden=false;};
 $("#wipeno").onclick=()=>{$("#wipebox").hidden=true;};
 $("#wipeyes").onclick=async()=>{stopAll();AU.clear();const ids=["review","digest"];for(let n=1;n<=NS;n++)ids.push("attempt-"+n,"draft-"+n);for(const k of Object.keys(S.chats))ids.push("chat-"+k);
   S={attempts:{},review:{items:{},at:0},chats:{},drafts:{},digest:null};try{localStorage.removeItem(LS);localStorage.removeItem(LS+"-view");}catch(e){}
@@ -710,9 +712,9 @@ const srcHTML=q=>(q.et||(q.mu&&q.mu.length))?`<div class="src">${q.et?`<span cla
 function memList(){const out=[];for(const n of Object.keys(S.attempts)){const a=S.attempts[n];if(!a||!a.graded)continue;setIds(Number(n)).forEach((id,i)=>{const q=Q[id];if(!q)return;const w=a.ans[id]!==q.ans,sh=(a.dk&&a.dk[id])||(a.conf&&a.conf[id]&&a.conf[id].length);if(!w&&!sh)return;const t=(a.tut&&a.tut[id]&&a.tut[id].m)||q.pt||"";if(t)out.push({n:Number(n),i,q,w,t});});}return out.sort((x,y)=>x.q.id-y.q.id);}
 function renderReview(){const ids=activeReview().sort((a,b)=>(S.review.items[b].added||0)-(S.review.items[a].added||0));
   const done=Object.keys(S.review.items).length-ids.length,mem=memList(),tab=V.tab==="mem";
-  const seg=`<div class="seg" role="tablist" aria-label="복습함 보기"><button type="button" role="tab" aria-selected="${!tab}" class="${tab?"":"on"}" data-rtab="">문제 ${ids.length}</button><button type="button" role="tab" aria-selected="${tab}" class="${tab?"on":""}" data-rtab="mem">외울 것 ${mem.length}</button></div>`;
+  const seg=`<div class="seg" role="tablist" aria-label="복습함 보기"><button type="button" role="tab" aria-selected="${!tab}" class="${tab?"":"on"}" data-rtab="">문제 ${ids.length}</button><button type="button" role="tab" aria-selected="${tab}" class="${tab?"on":""}" data-rtab="mem">외울 것 ${mem.length+hlIds().length}</button></div>`;
   if(tab){const by=new Map();for(const m of mem){const k=m.q.law||m.q.ch.split(" · ")[0];if(!by.has(k))by.set(k,[]);by.get(k).push(m);}
-    $("#app").innerHTML=`<div class="row" style="margin-bottom:10px"><h1 style="font-size:20px">복습함</h1><span class="muted small">빨간 점은 틀린 문제</span></div>${seg}${mem.length?[...by].map(([k,l])=>`<h2 class="memh">${esc(k)}</h2><div class="list">${l.map(m=>`<button class="card memi ${m.w?"w":""}" data-mq="${m.n}|${m.i}"><span>${esc(m.t)}</span><span class="muted small">${m.n}회 · 의지 [${m.q.id}]${m.q.et?" · "+esc(m.q.et):""}${m.q.mu&&m.q.mu.length?" · 무조건 법":""}</span></button>`).join("")}</div>`).join(""):`<p class="card muted">채점을 마치면 틀렸거나 헷갈린 문제의 외울 것이 여기에 모입니다.</p>`}`;return;}
+    $("#app").innerHTML=`<div class="row" style="margin-bottom:10px"><h1 style="font-size:20px">복습함</h1><span class="muted small">빨간 점은 틀린 문제</span></div>${seg}${hlMemHTML()}${mem.length?[...by].map(([k,l])=>`<h2 class="memh">${esc(k)}</h2><div class="list">${l.map(m=>`<button class="card memi ${m.w?"w":""}" data-mq="${m.n}|${m.i}"><span>${esc(m.t)}</span><span class="muted small">${m.n}회 · 의지 [${m.q.id}]${m.q.et?" · "+esc(m.q.et):""}${m.q.mu&&m.q.mu.length?" · 무조건 법":""}</span></button>`).join("")}</div>`).join(""):hlIds().length?"":`<p class="card muted">채점을 마치면 틀렸거나 헷갈린 문제의 외울 것이 여기에 모입니다.</p>`}`;return;}
   $("#app").innerHTML=`<div class="row" style="margin-bottom:10px"><h1 style="font-size:20px">복습함</h1>${done?`<span class="muted small">이제 아는 문제 ${done}개는 뺐습니다</span>`:""}
     <button class="btn pri sm" id="rvall" style="margin-left:auto" ${ids.length?"":"disabled"}>처음부터 풀어 보기</button></div>${seg}
   ${ids.length?`<div class="list">${ids.map(id=>{const it=S.review.items[id],q=Q[id];return`<button class="card item" data-rv="${id}"><span class="t">${esc(q.q)}</span><span class="row">${whyChips(it.why||{})}</span><span class="muted small">${esc(q.ch)} · ${it.set?it.set+"회":""}${S.chats[id]&&S.chats[id].sum?" · "+esc(S.chats[id].sum.split("\n")[0]):""}</span></button>`;}).join("")}</div>`
@@ -765,7 +767,7 @@ ${rows}`,{cache:false,onText:({text})=>{tx.textContent=text;}});
 function render(){if(V.v!=="solve"){talk.cur=0;talkEnd();tickStop();}document.body.classList.toggle("exam",V.v==="solve");document.body.classList.toggle("atmenu",!["home","review","notes","rv","sheet","solve","grade","result","study"].includes(V.v));curStudy=null;if(!loaded)return;
   if(V.v==="sheet")renderSheet();else if(V.v==="solve")renderSolve();else if(V.v==="grade")renderGrade();else if(V.v==="result")renderResult();else if(V.v==="study")renderStudy();
   else if(V.v==="review")renderReview();else if(V.v==="rv")renderRv();else if(V.v==="notes")renderNotes();else if(V.v==="home")renderHome();else{V={v:"menu"};renderMenu();}
-  badges();fillQImgs();document.documentElement.style.setProperty("--ns",NS);}
+  badges();fillQImgs();document.documentElement.style.setProperty("--ns",NS);hlInit();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-act],[data-g],[data-rv],[data-pick],[data-s]");if(!t||t.disabled)return;
   if(t.dataset.s&&V.v==="solve"){solveTap(t);return;}
   if(t.dataset.go){stopAll();if(V.v==="solve")saveMemoNow();go({v:t.dataset.go});return;}
@@ -782,6 +784,43 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.pick){e.preventDefault();e.target.click();}});
 
+/* ---------- 해설 형광펜 ---------- */
+const HLC=[["#ffe75c","노랑"],["#d3d7de","회색"],["#ffb3b8","빨강"],["#aed4ff","파랑"],["#b4efb9","초록"]];
+const HL={on:false,c:HLC[0][0],d:null};
+const hlOf=id=>((S.hl&&S.hl.items)||{})[id]||[];
+const hlIds=()=>Object.keys((S.hl&&S.hl.items)||{}).map(Number).filter(id=>Q[id]&&hlOf(id).length).sort((a,b)=>a-b);
+function hlSave(id,list){if(!S.hl||!S.hl.items)S.hl={items:{},at:0};S.hl.items[id]=list;put("hl",S.hl);}
+function hlRoots(){return[...document.querySelectorAll("#app .study>section.card,#app .study .log")];}
+const HSKIP="button,summary,textarea,svg,h2,h3,.chip,.tags,.ocat,.mk,.qhead,.nav,.hlb,.msg.me,.faq,#memolist";
+/* 글을 문단별로 모으기 */
+function hlBlocks(root){const w=document.createTreeWalker(root,4),out=[];let x,cur=null;while((x=w.nextNode())){const p=x.parentElement;if(!x.data.trim()||p.closest(HSKIP)||!p.getClientRects().length)continue;let b=p;while(b!==root&&getComputedStyle(b).display.startsWith("inline"))b=b.parentElement;if(!cur||cur.b!==b){cur={b,ns:[],s:""};out.push(cur);}cur.ns.push([x,cur.s.length]);cur.s+=x.data;}return out;}
+function hlWrap(bl,at,len,h){const en=at+len;for(const[nd,o]of bl.ns){const a=Math.max(at,o),b=Math.min(en,o+nd.data.length);if(a>=b)continue;const r=document.createRange();r.setStart(nd,a-o);r.setEnd(nd,b-o);const m=document.createElement("mark");m.className="hlm";m.dataset.h=h.at;m.style.background=h.c;r.surroundContents(m);}}
+let hlObs=null;
+function hlPaint(){if(!curStudy)return;const id=curStudy.id;for(const[z,root]of hlRoots().entries()){const ms=root.querySelectorAll("mark.hlm");if(!ms.length&&!hlOf(id).length)continue;for(const m of ms){const p=m.parentNode;m.replaceWith(...m.childNodes);p.normalize();}
+  for(const h of hlOf(id)){if((h.z||0)!==z)continue;let k=h.k||0;for(const bl of hlBlocks(root)){let at=bl.s.indexOf(h.t),hit=false;while(at>=0){if(k--===0){hlWrap(bl,at,h.t.length,h);hit=true;break;}at=bl.s.indexOf(h.t,at+1);}if(hit)break;}}}if(hlObs)hlObs.takeRecords();}
+function hlLayer(rs){let c=$("#hllay");if(!rs){if(c)c.remove();return;}if(!c){c=document.createElement("canvas");c.id="hllay";document.body.appendChild(c);}const k=Math.min(2,devicePixelRatio||1);c.width=innerWidth*k;c.height=innerHeight*k;const g=c.getContext("2d");g.fillStyle=HL.c;for(const r of rs)g.fillRect(r[0]*k,r[1]*k,(r[2]-r[0]+.6)*k,(r[3]-r[1])*k);}
+function hlChars(root){const out=[],r=document.createRange();hlBlocks(root).forEach((bl,bi)=>{for(const[nd,o]of bl.ns)for(let i=0;i<nd.data.length;i++){r.setStart(nd,i);r.setEnd(nd,i+1);const b=r.getClientRects()[0];if(b&&b.width)out.push([b.left,b.top,b.right,b.bottom,bi,o+i]);}});return out;}
+function hlGap(cs,x,y){let bi=-1,bd=1e9;cs.forEach((b,i)=>{const dy=y<b[1]?b[1]-y:y>b[3]?y-b[3]:0,dx=x<b[0]?b[0]-x:x>b[2]?x-b[2]:0,d=dy*8+dx;if(d<bd){bd=d;bi=i;}});return bi<0?0:x>(cs[bi][0]+cs[bi][2])/2?bi+1:bi;}
+function hlInit(){const st=document.querySelector("#app .study");if(hlObs){hlObs.disconnect();hlObs=null;}if(!st||!curStudy||(V.v!=="study"&&!(V.v==="rv"&&V.pick)))return;const sec=st.querySelector("section.card");
+  const bar=document.createElement("div");bar.className="hlb";bar.innerHTML=`<span>형광펜</span>${HLC.map(([c,n])=>`<button type="button" data-hc="${c}" aria-label="${n} 형광펜"><i style="background:${c}"></i></button>`).join("")}<button type="button" class="hlu" aria-label="형광펜 되돌리기">되돌리기</button>`;sec.prepend(bar);
+  const ui=()=>{st.classList.toggle("hlon",HL.on);bar.querySelectorAll("[data-hc]").forEach(b=>b.setAttribute("aria-pressed",HL.on&&b.dataset.hc===HL.c));};ui();
+  bar.onclick=e=>{const b=e.target.closest("[data-hc]");if(b){HL.on=!(HL.on&&HL.c===b.dataset.hc);HL.c=b.dataset.hc;ui();}else if(e.target.closest(".hlu")){const id=curStudy.id,l=hlOf(id);if(l.length){const at=l[l.length-1].at;hlSave(id,l.filter(h=>h.at!==at));hlPaint();}}};
+  const skip=e=>e.target.closest("button,summary,textarea,a,input");
+  const root=e=>hlRoots().find(r=>r.contains(e.target));
+  const ts=e=>{const t=e.changedTouches[0];if(HL.on&&t&&!skip(e)&&root(e)&&(t.touchType==="stylus"||HL.d&&HL.d.lock))e.preventDefault();};st.addEventListener("touchstart",ts,{passive:false});st.addEventListener("touchmove",ts,{passive:false});
+  st.addEventListener("pointerdown",e=>{if(!HL.on||HL.d||skip(e))return;const r=root(e);if(!r)return;const cs=hlChars(r);if(!cs.length)return;const g=hlGap(cs,e.clientX,e.clientY);HL.d={id:e.pointerId,r,cs,a:g,b:g,x:e.clientX,y:e.clientY,mk:e.target.closest("mark.hlm")};if(e.pointerType!=="touch"){e.preventDefault();try{st.setPointerCapture(e.pointerId);}catch(x){}}});
+  st.addEventListener("pointermove",e=>{const d=HL.d;if(!d||e.pointerId!==d.id)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)d.lock=true;d.b=hlGap(d.cs,e.clientX,e.clientY);hlLayer(d.cs.slice(Math.min(d.a,d.b),Math.max(d.a,d.b)));});
+  const end=e=>{const d=HL.d;if(!d||e.pointerId!==d.id)return;HL.d=null;hlLayer(null);if(e.type==="pointercancel"||!curStudy)return;const id=curStudy.id,l=hlOf(id).slice();
+    if(!d.lock){if(d.mk){hlSave(id,l.filter(h=>String(h.at)!==d.mk.dataset.h));hlPaint();}return;}
+    const sel=d.cs.slice(Math.min(d.a,d.b),Math.max(d.a,d.b)),by=new Map();for(const c of sel){const g=by.get(c[4]);if(g){g[0]=Math.min(g[0],c[5]);g[1]=Math.max(g[1],c[5]+1);}else by.set(c[4],[c[5],c[5]+1]);}
+    const bls=hlBlocks(d.r),at=now(),z=hlRoots().indexOf(d.r);let add=0;for(const[bi,[i,j]]of by){const raw=bls[bi].s.slice(i,j),t=raw.trim();if(t.length<2)continue;const pos=i+raw.indexOf(t);let k=0;for(let b=0;b<=bi;b++){let q=bls[b].s.indexOf(t);while(q>=0&&(b<bi||q<pos)){k++;q=bls[b].s.indexOf(t,q+1);}}if(l.some(h=>h.t===t&&(h.k||0)===k&&(h.z||0)===z))continue;l.push({t,k,z,c:HL.c,at});add++;}
+    if(add){hlSave(id,l);hlPaint();}};st.addEventListener("pointerup",end);st.addEventListener("pointercancel",end);
+  hlPaint();let tm=0;hlObs=new MutationObserver(()=>{if(HL.d)return;clearTimeout(tm);tm=setTimeout(hlPaint,120);});for(const r of hlRoots())hlObs.observe(r,{childList:true,subtree:true,characterData:true});}
+/* 복습함 「외울 것」에 모으기 */
+function hlMemHTML(){const ids=hlIds();if(!ids.length)return"";return`<h2 class="memh">형광펜으로 그은 것</h2><div class="list">${ids.map(id=>`<button class="card memi" data-hq="${id}"><span>${hlOf(id).map(h=>`<mark class="hlm" style="background:${esc(h.c)}">${esc(h.t)}</mark>`).join("<br>")}</span><span class="muted small">의지 [${id}] · ${esc(Q[id].ch)}${Q[id].et?" · "+esc(Q[id].et):""}</span></button>`).join("")}</div>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hq]");if(!b)return;const id=Number(b.dataset.hq);for(let n=1;n<=NS;n++){const i=setIds(n).indexOf(id);if(i>=0&&S.attempts[n]){go({v:"study",n,f:"",i});return;}}if(S.review.items[id])go({v:"rv",id});});
+function hlMerge(o,R){const A=(R.hl&&R.hl.items)||{};if(!o.hl||!o.hl.items)o.hl={items:{},at:0};for(const id in A){const l=o.hl.items[id]=o.hl.items[id]||[];for(const h of A[id])if(!l.some(x=>x.t===h.t&&(x.k||0)===(h.k||0)&&(x.z||0)===(h.z||0)))l.push(h);}}
+
 /* ---------- 시작 ---------- */
 const GH_REPO="apple123456781/bokseup-data",GH_BR="main",GH_PATH=LS+".json";
 const SY={sha:null,busy:false,t:0,msg:"",key:null,kid:"",salt:null};
@@ -796,7 +835,7 @@ function syMerge(L,R){const o=JSON.parse(JSON.stringify(L)),big=(a,b)=>JSON.stri
   for(const n in R.drafts||{}){const a=o.drafts[n],b=R.drafts[n];if(b)o.drafts[n]=!a?b:big(a,b);}
   for(const id in R.chats||{}){const a=o.chats[id],b=R.chats[id];if(b)o.chats[id]=!a?b:big(a,b);}
   const ri=(R.review&&R.review.items)||{};for(const id in ri){const a=o.review.items[id];o.review.items[id]=!a?ri[id]:big(a,ri[id]);}
-  if(!o.digest&&R.digest)o.digest=R.digest;return o;}
+  if(!o.digest&&R.digest)o.digest=R.digest;hlMerge(o,R);return o;}
 async function sySync(tries){const k=keys();if(!k.gh||!k.pass||SY.busy||!loaded)return;SY.busy=true;clearTimeout(SY.t);try{
     const r=await syApi("GET");let remote=null;
     if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=await syDec(c);}catch(e){sySet("올라가 있는 기록을 열지 못했습니다.");return;}}
@@ -856,7 +895,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"본초 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1222-023224";
+const APPVER="1222-053943";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
