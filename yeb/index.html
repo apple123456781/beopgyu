@@ -77,7 +77,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222050512",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222050717",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -353,7 +353,7 @@ function finishQuiz(bi,used,marks){const b=D.blocks[bi],r=rdOf(bi),at=Date.now()
 /* 다시 볼 선지: 틀린 문제의 내 답·정답, 세모, 맞았어도 ○×를 거꾸로 친 선지 */
 function flags(n){const l=lastLog(n,rvR()),q=qtOk(n);if(!l)return[];const a=D.ans[n],f=new Map();if(!l.ok){f.set(a,"정답");if(l.a)f.set(l.a,"내가 고른 답");}
   for(const k in l.m){const i=Number(k),v=l.m[k];if(v==="T"){if(!f.has(i))f.set(i,"△ 헷갈림");}else if(q&&!f.has(i)&&!(l.ok&&i===a)){const good=QT[n].neg?i!==a:i===a;if((v==="O")!==good)f.set(i,(v==="O"?"○":"×")+" 잘못 표시");}}
-  if(Object.keys(l.m).length)for(let i=1;i<=5;i++)if(!l.m[i]&&i!==l.a&&!f.has(i))f.set(i,"표시 안 함");
+  if(Object.keys(l.m).length||hasInk(n,rvR()))for(let i=1;i<=5;i++)if(!l.m[i]&&i!==l.a&&!f.has(i))f.set(i,"표시 안 함");
   return[...f].sort((x,y)=>x[0]-y[0]);}
 const flagHTML=n=>{const l=lastLog(n,rvR()),q=qtOk(n),f=flags(n),e=QE(n);if(!f.length||!q)return"";const miss=f.some(([k])=>!(l.x||{})[k]);return `<div class="fl"><b>다시 볼 선지</b>${f.map(([k,w])=>`<div class="fr"><span class="tag ${k===D.ans[n]?"ok":"wn"}">${esc(w)}</span> ${NUM[k-1]} <span data-z="f${k}">${esc(q.o[k-1])}</span><div class="fx" data-z="x${k}">${(l.x||{})[k]?md(l.x[k]):busy["x"+n]?'<span class="mut">설명을 쓰는 중입니다.</span>':""}</div>${e&&e.k[k-1]?`<div class="et">${esc(e.k[k-1])}</div>`:""}</div>`).join("")}${miss&&!busy["x"+n]?`<button class="ghost" data-fx="${n}">선지 설명 쓰기</button>`:""}</div>`;};
 function flagPaint(n){const el=$("#fl"+n);if(el){el.innerHTML=flagHTML(n);hlPaint(n);}}
@@ -365,7 +365,7 @@ ${ns.map(n=>{const q=QT[n];return `[${n}] ${q.s}${q.t?"\n"+q.t.map(r=>r.join(" |
 JSON 하나만 쓴다. 문제 번호와 선지 번호(1~5)가 열쇠다. 예: {"7":{"2":"설명","4":"설명"}}`,[]);
     const j=jparse(t);for(const n of ns){const o=j[n]||{},x={};for(const [k] of fl[n])if(typeof o[k]==="string")x[k]=o[k];const cur=lg[n]&&((S.log||{})[n]||[]).find(l=>l.r===lg[n].r&&l.at===lg[n].at);if(cur)cur.x=Object.assign(cur.x||{},x);}save();}catch(e){}
   for(const n of ns){delete busy["x"+n];flagPaint(n);}}
-function explainAll(bi){if(!keys().claude)return;const ns=D.blocks[bi].qs.filter(n=>qtOk(n)&&flags(n).some(([k])=>!((lastLog(n,rdOf(bi))||{}).x||{})[k]));if(ns.length)pool(chunk(ns,3).map(c=>()=>S.cur===bi?explainSome(c):Promise.resolve()),2);}
+function explainAll(bi){if(!keys().claude)return;const ns=D.blocks[bi].qs.filter(n=>qtOk(n)&&flags(n).some(([k])=>!((lastLog(n,rdOf(bi))||{}).x||{})[k]));if(ns.length)pool(chunk(ns,2).map(c=>()=>S.cur===bi?explainSome(c):Promise.resolve()),2);}
 /* ---------- 채점 결과에 쓰는 조각 ---------- */
 const markLine=l=>{const m=l&&l.m||{},k=Object.keys(m);return k.length?`<span class="mut"> · 내 표시 ${k.map(i=>NUM[i-1]+MK[m[i]]).join(" ")}</span>`:"";};
 function expHTML(n){const e=QE(n);if(!e||!qtOk(n))return `<div class="mut" style="margin-top:8px">의지 해설 (같은 단 문제들의 해설이 함께 보입니다)</div><img data-k="a" data-n="${D.qm[n].a}" alt="의지 해설">`;
