@@ -25,6 +25,7 @@ h1{font-size:22px;margin:8px 0 2px}h2{font-size:17px;margin:18px 0 8px}.mut{colo
 .pg{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}.pgw{overflow:auto;border-radius:10px}.pgw.zoom img{width:200%;max-width:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--ac2);color:var(--ac)}.chip.no{background:#eef0f2;color:var(--mut)}
 .exp{white-space:pre-wrap;font-size:15.5px;line-height:1.75;word-break:keep-all}.exp b{background:linear-gradient(transparent 60%,#fde68a 60%)}
+.lcap{font-size:18px;line-height:1.7;font-weight:600;min-height:120px;margin:10px 0;word-break:keep-all}details{margin-top:10px}summary{cursor:pointer;padding:6px 0}
 .qa{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}.qa .q{font-weight:700;color:var(--ac)}
 .ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1;min-width:0;font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
 .mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -54,7 +55,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222023629",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222024509",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -71,7 +72,7 @@ async function blobOf(kind,n){const k=kind+n;if(urls[k])return urls[k];const b=n
 function fillImgs(){for(const im of document.querySelectorAll("img[data-k]:not([src])")){blobOf(im.dataset.k,Number(im.dataset.n)).then(x=>{im.src=x.u;}).catch(()=>{im.alt="그림을 불러오지 못했습니다";});}}
 /* ---------- 상태 ---------- */
 let S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0};
-function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}if(S.expv!==3){S.exp={};S.expv=3;}}
+function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}if(S.expv!==4){S.exp={};S.expv=4;}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LS+"-rev",String(Date.now()));}catch(e){}syLater();}
 const B=()=>D.blocks[S.cur];
 const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return(neg?"+":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");};
@@ -90,44 +91,51 @@ async function ai(text,imgs,onText,signal){const k=keys();if(!k.claude)throw{cod
       if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.type==="text_delta"){out+=ev.delta.text;if(onText)onText(out);}}}
   if(!out.trim())throw{code:"empty"};return out;}
 const aiErr=e=>{const c=e&&e.code;return c==="no_key"?"Claude API 키가 없어 설명을 만들 수 없습니다. 오른쪽 위 설정에서 키를 넣어 주세요. 교재 쪽과 문제는 그대로 쓸 수 있습니다.":c==="bad_key"?"Claude API 키가 맞지 않습니다. 설정에서 다시 넣어 주세요.":c==="busy"?"요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 눌러 주세요.":c==="cancelled"?"":"설명을 받지 못했습니다. 다시 눌러 주세요."+(e&&e.message?" ("+e.message+")":"");};
-function expPrompt(p,mins){const ov=D.ov[p]||[];const ref=D.topics[ov[0]||8];let t=`너는 한의사 국가시험 예방의학 과외 선생이다. 첨부 그림은 「2026 예방의학 의지」 ${p}쪽이다. 학생은 의련플레이(의련) 강의는 이미 들었고, 지금 의지를 빠르게 1회독하는 중이다. 이 쪽에 쓸 수 있는 시간은 약 ${mins}분이다.
+function expPrompt(p,mins){const ov=D.ov[p]||[];const len=Math.max(350,Math.min(1500,Math.round(mins*0.65*400)));let t=`너는 한의사 국가시험 예방의학 강사다. 첨부 그림은 「2026 예방의학 의지」 ${p}쪽이다. 학생은 의련플레이(의련) 강의는 이미 들었고, 지금 의지를 빠르게 1회독하는 중이다. 학생은 이 쪽을 눈으로 보면서 네 강의를 귀로 듣는다. 글로 읽지 않는다.
 
-학생이 원하는 것: 교재 문장을 다시 읽어 주는 설명은 필요 없다. 의련에 이미 있는 개념은 건드리지 않고, 의련에 없는 개념만 의련 강의 교재 정도의 밀도로 설명해 주기를 원한다.
+이 쪽의 강의 대본을 쓴다. 소리로 읽힐 글이므로 말하는 문장으로 쓴다.
 
-쓰는 법:
-1. 먼저 이 쪽의 개념을 교재 순서대로 훑어 둘로 가른다.
-   - 의련에 있는 것: 소제목 옆에 "☞ 련 p.○○" 표시가 있거나, 아래 의련플레이 자료에 같은 개념이 있는 것.
-   - 의련에 없는 것: 그 밖의 것.
-2. 첫 줄에 "🔁 의련플레이와 겹침: " 뒤에 의련에 있는 개념 이름만 쉼표로 나열한다(주제 번호를 알면 괄호로). 이 개념들은 설명하지 않는다. 하나도 없으면 "🔁 의련플레이와 겹침: 없음".
-3. 그다음 의련에 없는 개념을 교재 순서대로 하나씩 "🆕 개념 이름"으로 시작해 쓴다. 말을 늘이지 말고 정보 밀도를 높인다. 개념 하나에 아래 줄만, 줄마다 한 문장 이내로 쓴다.
-   - 무엇: 한 줄 정의. 교재 표현 그대로.
-   - 왜 있나: 이 개념이 무슨 문제를 풀려고 만들어졌는지, 무엇을 하는 데 쓰는지.
-   - 원리: 이것 하나만 알면 나머지가 따라 나오는 핵심 구조나 기준. 낱낱의 사실을 나열하지 말고 그것들을 묶는 축을 준다.
-   - 구별: 같은 쪽이나 앞에서 나온 비슷한 개념과 무엇이 다른지. "A는 ~ / B는 ~"처럼 같은 기준 위에 나란히 놓는다. 비교할 것이 없으면 이 줄은 뺀다.
-   - 예: 꼭 필요할 때만 한 줄.
-   서로 엮이는 개념이 셋 이상이면 낱개로 쓰지 말고 가르는 기준을 먼저 한 줄로 적은 뒤 그 기준에 따라 한 줄씩 나란히 적는다.
-   교재 문장을 그대로 옮기거나 되풀이하지 않는다. 외우는 것은 학생이 알아서 하므로 암기법이나 격려는 쓰지 않는다.
-4. 단순 나열(연도, 이름, 목록)처럼 이해할 것이 없는 항목은 설명하지 말고 "외울 것: …" 한 줄로만 묶는다.
-5. 교재에 없는 내용으로 설명을 보탤 때는 일반적으로 확립된 내용만 쓰고 그 줄 앞에 (보충)이라고 적는다. 확실하지 않으면 쓰지 않는다. 그림에서 글자가 잘 안 읽히면 지어내지 말고 "교재 확인"이라고 적는다.
-6. 줄은 짧게 끊고 표는 쓰지 않는다. 의련에 없는 개념이 많으면 ★ 표시·굵은 글씨·밑줄이 있는 것부터 쓴다.
-7. 맨 끝에 "⚠ 시험 포인트" 2~3줄. 한국어로만 답하고 인사말이나 맺음말은 쓰지 않는다.
+내용:
+1. 의련에 있는 개념(소제목 옆에 "☞ 련 p.○○" 표시가 있거나 아래 의련플레이 자료에 있는 것)은 강의하지 않는다. 첫 문단에서 "이 쪽에서 ○○, ○○는 의련에서 본 내용이라 넘어갑니다" 한 문장으로만 짚는다. 없으면 이 문장은 뺀다.
+2. 의련에 없는 개념만 강의한다. 교재 문장을 읽어 주지 않는다. 학생이 교재만 봐서는 스스로 찾기 어려운 것을 말해 준다. 곧 이 개념이 무슨 문제를 풀려고 있는지, 이것 하나만 잡으면 나머지가 따라 나오는 축이 무엇인지, 비슷한 개념과 같은 기준 위에서 무엇이 갈리는지.
+3. 학생이 눈으로 따라올 수 있게 "위쪽 표에서", "2번 항목에서", "밑줄 친 부분"처럼 교재 위 자리를 짚어 가며 말한다.
+4. 연도, 이름, 목록처럼 이해할 것이 없는 것은 "여기는 외우는 자리입니다" 한 문장으로 넘긴다. 암기법이나 격려는 말하지 않는다.
+5. 교재에 없는 내용을 보탤 때는 일반적으로 확립된 내용만 쓰고 "교재에는 없지만"이라고 말하고 시작한다. 확실하지 않으면 말하지 않는다. 그림에서 글자가 잘 안 읽히는 곳은 지어내지 말고 "이 부분은 교재를 직접 확인하세요"라고 말한다.
+6. 마지막 문단은 "시험에서는"으로 시작해 이 쪽에서 가르는 기준이 되는 것 두세 가지만 말한다.
+
+형식:
+- 문단마다 개념 하나. 문단 사이는 빈 줄 하나. 문단은 두세 문장, 문장은 짧게.
+- 기호, 번호 목록, 괄호 속 영어 풀이, 마크다운, 이모지는 쓰지 않는다. 소리로 읽을 수 없는 것은 쓰지 않는다.
+- 전체 분량은 한글 ${len}자 안팎. 말을 늘이지 말고 정보 밀도를 높인다.
+- 한국어로만 쓰고 인사말이나 맺음말은 쓰지 않는다.
 `;
-  if(ov.length){t+="\n이 쪽과 겹치는 의련플레이 자료 (글자 인식본이라 오자가 있을 수 있음). 여기에 있는 개념은 설명하지 않는다:\n";for(const n of ov)t+=`\n[주제 ${n}] ${D.topics[n].t}\n${D.topics[n].x}\n`;}
-  else t+=`\n의련플레이 밀도 예시 (다른 주제의 글자 인식본, 내용이 아니라 설명의 촘촘함만 참고):\n${ref.x.slice(0,1400)}\n`;
+  if(ov.length){t+="\n이 쪽과 겹치는 의련플레이 자료 (글자 인식본이라 오자가 있을 수 있음). 여기에 있는 개념은 강의하지 않는다:\n";for(const n of ov)t+=`\n[주제 ${n}] ${D.topics[n].t}\n${D.topics[n].x}\n`;}
   t+="\n의련플레이 전체 주제 목록: "+Object.keys(D.topics).map(n=>n+" "+D.topics[n].t).join(" / ")+"\n";return t;}
 const busy={};
 async function makeExp(p,mins,show){if(S.exp[p]||busy[p])return;busy[p]=true;try{const img=await blobOf("r",p);
-    const out=await ai(expPrompt(p,mins),[img.b],show?t=>{const el=document.querySelector('.exp[data-p="'+p+'"]');if(el)el.innerHTML=md(t);}:null);
-    S.exp[p]=out;save();const el=document.querySelector('.exp[data-p="'+p+'"]');if(el){el.innerHTML=md(out);paintExpBtns(p);}}
-  catch(e){const el=document.querySelector('.exp[data-p="'+p+'"]');if(el)el.innerHTML='<span class="mut">'+esc(aiErr(e))+'</span> <button class="ghost" data-act="retry">다시</button>';}
+    const out=await ai(expPrompt(p,mins),[img.b],null);
+    S.exp[p]=out;save();paintExpBtns(p);}
+  catch(e){const el=V&&V.kind==="r"&&V.p===p&&$("#lcap");if(el)el.innerHTML=esc(aiErr(e))+' <button class="ghost" data-act="retry">다시</button>';}
   finally{busy[p]=false;}}
 function prefetch(bi){const b=D.blocks[bi];if(!b||!keys().claude)return;const per=Math.max(1,Math.round(b.read/b.pages.length));(async()=>{for(const p of b.pages){if(!S.exp[p])await makeExp(p,per,true);}})();}
-/* ---------- 읽어 주기 / 말로 묻기 ---------- */
-let speaking=false;
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[🔁🆕⚠★*#]/g,""));u.lang="ko-KR";u.rate=1.15;u.onend=()=>{speaking=false;paintSpeak();};speaking=true;speechSynthesis.speak(u);paintSpeak();}catch(e){}}
-function hush(){try{speechSynthesis.cancel();}catch(e){}speaking=false;paintSpeak();}
-function paintSpeak(){const b=$("#speak");if(b)b.textContent=speaking?"⏹ 그만 읽기":"🔊 읽어 주기";}
-function paintExpBtns(p){const b=$("#speak");if(b)b.disabled=!S.exp[p];}
+/* ---------- 강의 듣기 / 말로 묻기 ---------- */
+const AU=new Audio();let auOk=false;const SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+document.addEventListener("click",()=>{if(auOk)return;auOk=true;try{AU.src=SIL;AU.play().catch(()=>{});}catch(e){}},{capture:true});
+const LEC={p:null,i:0,parts:[],on:false,tok:0},ttsC={};
+const rate=()=>Number(localStorage.getItem(LS+"-rate")||1.2);
+function lecParts(t){const out=[];let cur="";for(const l of t.replace(/[🔁🆕⚠★*#【】]/g,"").split("\n").map(x=>x.trim()).filter(Boolean)){if((cur+" "+l).length>420&&cur){out.push(cur);cur=l;}else cur=cur?cur+" "+l:l;}if(cur)out.push(cur);return out;}
+async function ttsUrl(text){if(ttsC[text])return ttsC[text];const k=keys();if(!k.openai)throw 0;const call=async model=>{const r=await fetch("https://api.openai.com/v1/audio/speech",{method:"POST",headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify({model,voice:"sage",input:text,response_format:"mp3",instructions:"한국어 과외 선생님처럼 또렷하고 차분하게, 군더더기 없이 말한다."})});if(!r.ok)throw 0;return URL.createObjectURL(await r.blob());};
+  let u;try{u=await call("gpt-4o-mini-tts");}catch(e){u=await call("tts-1");}return ttsC[text]=u;}
+async function lecGo(i){const tok=++LEC.tok;try{speechSynthesis.cancel();}catch(e){}AU.pause();if(i>=LEC.parts.length||i<0){LEC.on=false;LEC.i=Math.max(0,Math.min(i,LEC.parts.length-1));paintLec();return;}LEC.on=true;LEC.i=i;paintLec();const text=LEC.parts[i];
+  try{const u=await ttsUrl(text);if(tok!==LEC.tok)return;if(LEC.parts[i+1])ttsUrl(LEC.parts[i+1]).catch(()=>{});AU.src=u;AU.playbackRate=rate();AU.onended=()=>{if(tok===LEC.tok)lecGo(i+1);};await AU.play();}
+  catch(e){if(tok!==LEC.tok)return;try{const u=new SpeechSynthesisUtterance(text);u.lang="ko-KR";u.rate=rate();u.onend=()=>{if(tok===LEC.tok)lecGo(i+1);};speechSynthesis.speak(u);}catch(x){LEC.on=false;paintLec();}}}
+function lecStart(p){if(!S.exp[p])return;LEC.p=p;LEC.parts=lecParts(S.exp[p]);lecGo(0);}
+function hush(){LEC.tok++;LEC.on=false;try{AU.pause();speechSynthesis.cancel();}catch(e){}paintLec();}
+function say(t){LEC.p="ans";LEC.parts=lecParts(t);lecGo(0);}
+function paintLec(){const b=$("#lplay");if(!b||!V||V.kind!=="r")return;const mine=LEC.p===V.p,ready=!!S.exp[V.p];b.disabled=!ready;b.textContent=mine&&LEC.on?"⏸ 멈춤":"▶ 강의 듣기";
+  const c=$("#lcap");if(c&&ready){const ps=mine?LEC.parts:lecParts(S.exp[V.p]),i=mine?LEC.i:0;c.textContent=ps[i]||"";$("#lpos").textContent=ps.length?(i+1)+" / "+ps.length:"";}
+  const r=$("#lrate");if(r)r.textContent=rate().toFixed(1)+"배";}
+function paintExpBtns(p){if(V&&V.kind==="r"&&V.p===p){const sc=$("#lscript");if(sc&&S.exp[p])sc.innerHTML=md(S.exp[p]);paintLec();if(S.exp[p]&&!S.left&&LEC.p!==p)lecStart(p);}}
 let rec=null,recChunks=[],recStream=null,sr=null;
 async function micToggle(){const btn=$("#mic"),inp=$("#askin");
   if(rec){const r=rec;rec=null;r.stop();return;}if(sr){sr.stop();return;}
@@ -168,18 +176,23 @@ function read(){stopTick();const b=B(),p=b.pages[S.pg]||b.pages[0],per=Math.max(
   let h=`<div class="bar"><button class="fix ghost" id="homebtn" aria-label="목록">☰</button><div class="t"><b>${S.cur+1}. ${esc(b.title)}</b><span>의지 ${p}쪽 · ${S.pg+1}/${b.pages.length}쪽${b.qs.length?` · 끝나면 문제 ${b.qs.length}개`:""}</span></div><div class="clock" id="clock"></div></div><main>
   <div class="chips">${ov.length?ov.map(n=>`<span class="chip">🔁 의련플레이와 겹침 · 주제 ${n} ${esc(D.topics[n].t)}</span>`).join(""):'<span class="chip no">🆕 의련플레이 주제와 겹치지 않는 쪽</span>'}</div>
   <div class="pgw" id="pgw"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"></div><div class="mut" style="text-align:center">그림을 누르면 크게 보입니다</div>
-  <div class="card"><div class="row"><b>의련에 없는 개념 설명</b><button class="fix ghost" id="speak">🔊 읽어 주기</button></div><div class="exp" data-p="${p}">${S.exp[p]?md(S.exp[p]):'<span class="mut">'+(keys().claude?"설명을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div>
+  <div class="card"><div class="row"><b>강의</b><span class="mut fix" id="lpos"></span><button class="fix" id="lrate"></button></div>
+  <div class="lcap" id="lcap">${S.exp[p]?"":keys().claude?"강의를 준비하는 중입니다. 그동안 교재를 먼저 훑어보세요.":esc(aiErr({code:"no_key"}))}</div>
+  <div class="row"><button class="fix" id="lprev" aria-label="앞 문단">⏮</button><button class="pri" id="lplay">▶ 강의 듣기</button><button class="fix" id="lnext" aria-label="다음 문단">⏭</button></div>
+  <details><summary class="mut">대본 글로 보기</summary><div class="exp" id="lscript">${S.exp[p]?md(S.exp[p]):""}</div></details>
   <div id="qas">${(S.chat["r"+p]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div>
   <div class="ask"><input id="askin" placeholder="이 쪽에서 궁금한 것 묻기" enterkeyhint="send"><button class="fix mic" id="mic" aria-label="말로 묻기">🎤</button><button class="fix pri" id="asksend">묻기</button></div></div></main>
   <div class="foot"><button id="prev" ${S.pg?"":"disabled"}>이전 쪽</button><button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${S.pg<b.pages.length-1?'<button class="pri" id="next">다음 쪽</button>':`<button class="pri" id="toq">${b.qs.length?"문제 풀기":"마치기"}</button>`}</div>`;
-  app.innerHTML=h;fillImgs();scrollTo(0,0);paintExpBtns(p);paintSpeak();
+  app.innerHTML=h;fillImgs();scrollTo(0,0);paintExpBtns(p);
   if(!S.exp[p]&&keys().claude)makeExp(p,per,true);
   $("#homebtn").onclick=home;$("#pgw").onclick=()=>$("#pgw").classList.toggle("zoom");
-  $("#speak").onclick=()=>{if(speaking)hush();else if(S.exp[p])say(S.exp[p]);};
+  $("#lplay").onclick=()=>{if(LEC.p===p&&LEC.on)hush();else if(LEC.p===p&&LEC.parts.length)lecGo(LEC.i);else lecStart(p);};
+  $("#lprev").onclick=()=>{if(LEC.p!==p){LEC.p=p;LEC.parts=lecParts(S.exp[p]||"");}lecGo(Math.max(0,LEC.i-1));};$("#lnext").onclick=()=>{if(LEC.p!==p){LEC.p=p;LEC.parts=lecParts(S.exp[p]||"");}lecGo(Math.min(LEC.parts.length-1,LEC.i+1));};
+  $("#lrate").onclick=()=>{const rs=[1,1.2,1.5,1.8],n=rs[(rs.indexOf(rate())+1)%rs.length];localStorage.setItem(LS+"-rate",n);AU.playbackRate=n;paintLec();};
   $("#asksend").onclick=()=>sendAsk(false);$("#askin").onkeydown=e=>{if(e.key==="Enter")sendAsk(false);};$("#mic").onclick=micToggle;
-  app.querySelector(".exp").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.innerHTML='<span class="mut">설명을 쓰는 중입니다.</span>';makeExp(p,per,true);}};
+  $("#lcap").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.textContent="강의를 준비하는 중입니다.";makeExp(p,per,true);}};
   if($("#prev"))$("#prev").onclick=()=>{S.pg--;hush();save();read();};if($("#next"))$("#next").onclick=()=>{S.pg++;hush();save();read();};if($("#toq"))$("#toq").onclick=()=>toQuiz(false);
-  $("#pause").onclick=()=>{if(S.left){S.end=Date.now()+S.left;S.left=0;}else{S.left=Math.max(1000,S.end-Date.now());}save();read();};
+  $("#pause").onclick=()=>{hush();if(S.left){S.end=Date.now()+S.left;S.left=0;}else{S.left=Math.max(1000,S.end-Date.now());}save();read();};
   const paint=()=>{const c=$("#clock");if(!c||!V||V.kind!=="r")return;const l=readLeft();c.textContent=fmt(Math.max(0,l));c.classList.toggle("low",l<60000);
     if(!S.left&&l<=60000&&l>58000&&!warned){warned=true;try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
     if(!S.left&&l<=0)toQuiz(true);};paint();tick=setInterval(paint,500);}
@@ -214,7 +227,7 @@ function fin(){stopTick();const t=totals();const wrong=[];D.blocks.forEach(b=>b.
 function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
 $("#setclose").onclick=()=>$("#setdlg").close();
 $("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();sySync();if(!V)home();}};
-$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0,expv:3};save();$("#setdlg").close();home();};
+$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0,expv:4};save();$("#setdlg").close();home();};
 /* ---------- 기록 동기화 (bokseup-data) ---------- */
 const SY={busy:false,sha:null,t:null,note:""};
 function sySet(t){if(typeof t==="string")SY.note=t;const el=$("#synote");if(el)el.textContent=keys().gh?("기록 동기화: "+(SY.note||"켜짐")):"기록 동기화 토큰이 없어 이 기기에만 저장됩니다.";}
@@ -222,7 +235,7 @@ function syLater(){if(!keys().gh)return;clearTimeout(SY.t);SY.t=setTimeout(sySyn
 const u8b=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o);},b8u=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,"")),x=>x.charCodeAt(0)));
 function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref=main&t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
 function syMerge(L,R){const o=JSON.parse(JSON.stringify(L));const ord={idle:0,read:1,quiz:2,review:3,fin:4};
-  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];if(R.expv===3)for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
+  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];if(R.expv===4)for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
   for(const k in R.done||{})if(!o.done[k]||(R.done[k].at||0)>(o.done[k].at||0))o.done[k]=R.done[k];
   for(const k in R.chat||{})if(!o.chat[k]||R.chat[k].length>o.chat[k].length)o.chat[k]=R.chat[k];
   if(R.cur>o.cur||(R.cur===o.cur&&ord[R.phase]>ord[o.phase])){for(const k of["cur","phase","end","left","qStart","pg","readUsed","readStart"])o[k]=R[k];}
@@ -232,7 +245,7 @@ async function sySync(tries){const k=keys();if(!k.gh||SY.busy||!D)return;SY.busy
     if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=JSON.parse(b8u(c));}catch(e){remote=null;}}
     else if(r.status===404)SY.sha=null;else if(r.status===401||r.status===403){sySet("토큰이 맞지 않거나 기한이 지났습니다.");return;}else throw 0;
     const lr=Number(localStorage.getItem(LS+"-rev")||0),base=Number(localStorage.getItem(LS+"-base")||0);let push=false;
-    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);if(S.expv!==3){S.exp={};S.expv=3;}localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
+    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);if(S.expv!==4){S.exp={};S.expv=4;}localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
       localStorage.setItem(LS,JSON.stringify(S));if(!V&&!tick)home();else if(before!==S.phase+S.cur&&!tick)resume();}
     else if(lr>base||!remote)push=true;
     if(push){const rev=Math.max(Date.now(),lr),body={message:"sync",branch:"main",content:u8b(JSON.stringify({rev,S}))};if(SY.sha)body.sha=SY.sha;const p=await syApi("PUT",body);
