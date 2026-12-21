@@ -43,6 +43,9 @@ h1{font-size:22px;margin:8px 0 2px}h2{font-size:17px;margin:18px 0 8px}.mut{colo
 .qc{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:10px;margin:12px 0}.qc img{width:100%;display:block}
 .bub{display:flex;gap:6px;margin-top:8px}.bub button{flex:1;padding:0;height:48px;border-radius:24px;font-weight:700;font-size:18px}
 .bub button.sel{background:var(--ac);border-color:var(--ac);color:#fff}.bub button.right{background:var(--ok);border-color:var(--ok);color:#fff}.bub button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.qx .qst{color:#111;font-size:17px;line-height:1.6;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;font-weight:600;padding:2px 2px 6px}.qx table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:15px}.qx td{border:1px solid var(--line);padding:6px 4px;text-align:center}
+.ops{display:flex;flex-direction:column;gap:7px}.ops button{display:flex;gap:9px;width:100%;height:auto;min-height:46px;padding:10px 12px;border-radius:12px;text-align:left;align-items:flex-start;justify-content:flex-start;font-size:16px;font-weight:400;line-height:1.5;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.ops button i{font-style:normal;flex:none}.ops button:disabled{opacity:1}
+.ops button.sel{background:var(--ac);border-color:var(--ac);color:#fff}.ops button.right{background:var(--ok);border-color:var(--ok);color:#fff}.ops button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
 .qc.bad{border-color:var(--bad);background:var(--bad2)}.qc.good{border-color:#b7e1c4}
 .tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 8px}.tag.ok{background:var(--ok2);color:var(--ok)}.tag.bad{background:var(--bad);color:#fff}
 .ov{position:fixed;inset:0;background:rgba(15,25,23,.72);z-index:20;display:grid;place-items:center;padding:20px}.ov .box{background:var(--sf);border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center}
@@ -65,7 +68,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222042333",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222044431",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -254,24 +257,35 @@ function toQuiz(forced){stopTick();hush();const b=B();const used=b.read*60000-Ma
   S.phase="quiz";S.qStart=Date.now();save();prefetch(S.cur+1);
   if(forced){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="box"><div class="big">⏰</div><h2>읽는 시간이 끝났습니다</h2><p>이제 이 범위 의지 문제 ${b.qs.length}개를 풉니다. 더 읽고 싶으면 문제 화면 아래 「다시 읽기」를 누르세요.</p><button class="pri" style="width:100%">문제 풀기</button></div>`;document.body.appendChild(o);o.querySelector("button").onclick=()=>{o.remove();quiz();};quiz();}
   else quiz();}
+/* ---------- 글씨 문제 (비공개 저장소에서 받아 이 기기에 보관) ---------- */
+const QT_LS="yeb-qtext-v1";let QT=null;
+const qtOk=n=>{const q=QT&&QT[n];return q&&Array.isArray(q.o)&&q.o.length===5&&q.a===D.ans[n]?q:null;};
+function qInner(n,rv){const q=qtOk(n),cl=k=>rv?(k===D.ans[n]?"right":k===S.ans[n]?"wrong":""):(S.ans[n]===k?"sel":""),dis=rv?"disabled ":"";
+  if(!q)return `<img data-k="q" data-n="${n}" alt="의지 문제 ${n}"><div class="bub" data-q="${n}">${[1,2,3,4,5].map(k=>`<button ${dis}data-c="${k}" class="${cl(k)}">${"①②③④⑤"[k-1]}</button>`).join("")}</div>`;
+  return `<div class="qx"><div class="qst">[${n}] ${esc(q.s)}</div>${q.t?`<table>${q.t.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`:""}<div class="ops" data-q="${n}">${q.o.map((o,i)=>`<button ${dis}data-c="${i+1}" class="${cl(i+1)}"><i>${"①②③④⑤"[i]}</i><span>${esc(o)}</span></button>`).join("")}</div><button class="ghost" data-orig="${n}">원문 사진</button></div>`;}
+const qBox=(n,rv)=>`<div class="qb" data-qn="${n}" data-rv="${rv?1:""}">${qInner(n,rv)}</div>`;
+function origTap(e){const b=e.target.closest("button[data-orig]");if(!b)return false;const p=b.parentNode,im=p.querySelector("img");if(im)im.remove();else{b.insertAdjacentHTML("afterend",`<img data-k="q" data-n="${b.dataset.orig}" alt="의지 문제 ${b.dataset.orig} 원문">`);fillImgs();}b.textContent=im?"원문 사진":"원문 사진 닫기";return true;}
+async function loadQT(){try{QT=JSON.parse(localStorage.getItem(QT_LS)||"null");}catch(e){}
+  if(!keys().gh)return;try{const r=await fetch("https://api.github.com/repos/"+GH_REPO+"/contents/yeb-questions.json?ref=main",{cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github.raw+json"}});if(!r.ok)return;
+    const had=!!QT,t=await r.text();QT=JSON.parse(t);try{localStorage.setItem(QT_LS,t);}catch(e){}
+    if(!had&&D){for(const b of document.querySelectorAll(".qb"))b.innerHTML=qInner(Number(b.dataset.qn),!!b.dataset.rv);fillImgs();}}catch(e){}}
 function quiz(){stopTick();const b=B();V=null;
   let h=`<div class="bar"><div class="t"><b>${S.cur+1}. 문제 풀기 · ${b.qs.length}개</b><span id="left"></span></div><div class="clock" id="clock"></div></div><main><p class="mut">모르는 것도 일단 고르세요. 다시 읽고 싶으면 아래 「다시 읽기」를 누르면 됩니다.</p>`;
-  for(const n of b.qs)h+=`<div class="qc" id="qc${n}"><img data-k="q" data-n="${n}" alt="의지 문제 ${n}"><div class="bub" data-q="${n}">${[1,2,3,4,5].map(k=>`<button data-c="${k}" class="${S.ans[n]===k?"sel":""}">${"①②③④⑤"[k-1]}</button>`).join("")}</div></div>`;
+  for(const n of b.qs)h+=`<div class="qc" id="qc${n}">${qBox(n)}</div>`;
   h+=`</main><div class="foot"><button class="fix" id="reread">다시 읽기</button><button class="pri" id="grade" disabled>채점하기</button></div>`;app.innerHTML=h;fillImgs();scrollTo(0,0);
   const upd=()=>{const left=b.qs.filter(n=>!S.ans[n]).length;$("#left").textContent=left?`안 고른 문제 ${left}개`:"다 골랐습니다";$("#grade").disabled=left>0;};upd();
-  app.querySelector("main").onclick=e=>{const c=e.target.closest("button[data-c]");if(!c)return;const q=Number(c.parentNode.dataset.q);S.ans[q]=Number(c.dataset.c);for(const x of c.parentNode.children)x.classList.toggle("sel",x===c);save();upd();};
+  app.querySelector("main").onclick=e=>{if(origTap(e))return;const c=e.target.closest("button[data-c]");if(!c)return;const q=Number(c.parentNode.dataset.q);S.ans[q]=Number(c.dataset.c);for(const x of c.parentNode.children)x.classList.toggle("sel",x===c);save();upd();};
   $("#reread").onclick=()=>{if(confirm("이 블록을 다시 읽을까요? 읽는 시간이 처음부터 새로 시작됩니다. 고른 답은 그대로 둡니다."))startBlock(S.cur);};
   $("#grade").onclick=()=>{const used=Date.now()-S.qStart;let sc=0;for(const n of b.qs)if(S.ans[n]===D.ans[n])sc++;S.done[S.cur]={read:S.readUsed||0,quiz:used,score:sc,total:b.qs.length,at:Date.now()};S.phase="review";save();review();};
   const paint=()=>{const c=$("#clock");if(!c)return;const l=b.quiz*60000-(Date.now()-S.qStart);c.textContent=fmt(l);c.classList.toggle("over",l<0);};paint();tick=setInterval(paint,500);}
 function review(){stopTick();const b=B(),d=S.done[S.cur]||{score:0,total:b.qs.length};V=null;const last=S.cur>=D.blocks.length-1;
   let h=`<div class="bar"><button class="fix ghost" id="homebtn">☰</button><div class="t"><b>${S.cur+1}. 채점 결과 ${d.score}/${d.total}</b><span>틀린 문제부터 의지 해설을 확인하세요</span></div></div><main>`;
   const order=b.qs.filter(n=>S.ans[n]!==D.ans[n]).concat(b.qs.filter(n=>S.ans[n]===D.ans[n]));
-  for(const n of order){const ok=S.ans[n]===D.ans[n];h+=`<div class="qc ${ok?"good":"bad"}"><span class="tag ${ok?"ok":"bad"}">${ok?"맞음":"틀림"}</span> <span class="mut">의지 ${D.qm[n].p}쪽 [${n}] · 정답 ${"①②③④⑤"[D.ans[n]-1]} · 내 답 ${"①②③④⑤"[(S.ans[n]||1)-1]}</span><img data-k="q" data-n="${n}" alt="의지 문제 ${n}">
-    <div class="bub">${[1,2,3,4,5].map(k=>`<button disabled class="${k===D.ans[n]?"right":k===S.ans[n]?"wrong":""}">${"①②③④⑤"[k-1]}</button>`).join("")}</div>
+  for(const n of order){const ok=S.ans[n]===D.ans[n];h+=`<div class="qc ${ok?"good":"bad"}"><span class="tag ${ok?"ok":"bad"}">${ok?"맞음":"틀림"}</span> <span class="mut">의지 ${D.qm[n].p}쪽 [${n}] · 정답 ${"①②③④⑤"[D.ans[n]-1]} · 내 답 ${"①②③④⑤"[(S.ans[n]||1)-1]}</span>${qBox(n,true)}
     <div class="mut" style="margin-top:8px">의지 해설 (같은 단 문제들의 해설이 함께 보입니다)</div><img data-k="a" data-n="${D.qm[n].a}" alt="의지 해설">
     <div id="w${n}">${(S.chat["q"+n]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div><button class="ghost" data-why="${n}">왜 그런지 설명 듣기</button></div>`;}
   h+=`</main><div class="foot"><button class="fix" id="redo">이 블록 다시</button><button class="pri" id="nx">${last?"마치기":"다음 블록 시작"}</button></div>`;app.innerHTML=h;fillImgs();scrollTo(0,0);$("#homebtn").onclick=home;$("#nx").onclick=nextBlock;$("#redo").onclick=()=>{if(confirm("이 블록을 처음부터 다시 공부할까요? 읽는 시간이 새로 시작되고, 이 블록에서 골랐던 답은 지워집니다."))startBlock(S.cur,true);};
-  app.querySelector("main").onclick=async e=>{const w=e.target.closest("button[data-why]");if(!w)return;const n=Number(w.dataset.why);w.disabled=true;const box=$("#w"+n);const d2=document.createElement("div");d2.className="qa";d2.innerHTML='<div class="exp"><span class="mut">설명을 쓰는 중입니다.</span></div>';box.appendChild(d2);const out=d2.firstChild;
+  app.querySelector("main").onclick=async e=>{if(origTap(e))return;const w=e.target.closest("button[data-why]");if(!w)return;const n=Number(w.dataset.why);w.disabled=true;const box=$("#w"+n);const d2=document.createElement("div");d2.className="qa";d2.innerHTML='<div class="exp"><span class="mut">설명을 쓰는 중입니다.</span></div>';box.appendChild(d2);const out=d2.firstChild;
     try{const t=await ai(`너는 한의사 국가시험 예방의학 과외 선생이다. 첫 그림은 의지 문제 [${n}], 둘째 그림은 의지에 실린 정답·해설 줄이다(같은 단의 다른 문제 해설도 섞여 있으니 [${n}] 줄만 본다). 정답은 ${D.ans[n]}번, 학생이 고른 답은 ${S.ans[n]}번이다.\n\n정답이 왜 맞는지 먼저 두세 줄로, 그다음 나머지 선지가 왜 아닌지 선지마다 한 줄씩 설명한다. 의지 해설에 적힌 내용을 우선하고, 그 밖의 보충은 (보충)이라고 표시한다. 선지 설명은 한 번씩만 쓴다. 한국어로만.`,[(await blobOf("q",n)).b,(await blobOf("a",D.qm[n].a)).b],x=>{out.innerHTML=md(x);});
       out.innerHTML=md(t);(S.chat["q"+n]=S.chat["q"+n]||[]).push({q:"왜 그런지",a:t,at:Date.now()});save();}catch(x){out.innerHTML='<span class="mut">'+esc(aiErr(x))+'</span>';w.disabled=false;}};}
 function nextBlock(){if(S.fromFree){S.fromFree=false;S.freeCur=Math.min(S.cur+1,D.blocks.length-1);S.freePg=0;startFree();return;}if(S.cur>=D.blocks.length-1){S.phase="fin";save();fin();return;}startBlock(S.cur+1);}
@@ -280,7 +294,7 @@ function fin(){stopTick();const t=totals();const wrong=[];D.blocks.forEach(b=>b.
 /* ---------- 설정 ---------- */
 function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
 $("#setclose").onclick=()=>$("#setdlg").close();
-$("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();sySync();if(!V)home();}};
+$("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();loadQT();sySync();if(!V)home();}};
 $("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},ovw:{},ink:{},chat:{},pg:0,started:0,epoch:EPOCH};save();$("#setdlg").close();home();};
 /* ---------- 기록 동기화 (bokseup-data) ---------- */
 const SY={busy:false,sha:null,t:null,note:""};
@@ -313,7 +327,7 @@ async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.n
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v);}catch(e){}}
 setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 /* ---------- 시작 ---------- */
-async function boot(){const raw=await dec("data.enc");D=JSON.parse(new TextDecoder().decode(raw));load();if(S.cur>=D.blocks.length)S.cur=D.blocks.length-1;
+async function boot(){const raw=await dec("data.enc");D=JSON.parse(new TextDecoder().decode(raw));load();loadQT();if(S.cur>=D.blocks.length)S.cur=D.blocks.length-1;
   if(S.phase==="read"||S.phase==="quiz"||S.phase==="review")resume();else if(S.phase==="fin")fin();else home();sySync();checkVer();}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 boot().catch(()=>{cKey=null;D=null;app.innerHTML='<main><h1>예방 의지 회독</h1><p class="mut">앱 암호가 필요합니다. 다른 과목 앱과 같은 암호입니다.</p><button class="pri" id="pw">암호 넣기</button></main>';$("#pw").onclick=()=>openSet("");openSet("");});
