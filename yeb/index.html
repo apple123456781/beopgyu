@@ -54,7 +54,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222023053",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261222023538",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -71,7 +71,7 @@ async function blobOf(kind,n){const k=kind+n;if(urls[k])return urls[k];const b=n
 function fillImgs(){for(const im of document.querySelectorAll("img[data-k]:not([src])")){blobOf(im.dataset.k,Number(im.dataset.n)).then(x=>{im.src=x.u;}).catch(()=>{im.alt="그림을 불러오지 못했습니다";});}}
 /* ---------- 상태 ---------- */
 let S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0};
-function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(LS)||"null");if(v&&v.ans)S=Object.assign(S,v);}catch(e){}if(S.expv!==2){S.exp={};S.expv=2;}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LS+"-rev",String(Date.now()));}catch(e){}syLater();}
 const B=()=>D.blocks[S.cur];
 const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return(neg?"+":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");};
@@ -90,21 +90,24 @@ async function ai(text,imgs,onText,signal){const k=keys();if(!k.claude)throw{cod
       if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.type==="text_delta"){out+=ev.delta.text;if(onText)onText(out);}}}
   if(!out.trim())throw{code:"empty"};return out;}
 const aiErr=e=>{const c=e&&e.code;return c==="no_key"?"Claude API 키가 없어 설명을 만들 수 없습니다. 오른쪽 위 설정에서 키를 넣어 주세요. 교재 쪽과 문제는 그대로 쓸 수 있습니다.":c==="bad_key"?"Claude API 키가 맞지 않습니다. 설정에서 다시 넣어 주세요.":c==="busy"?"요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 눌러 주세요.":c==="cancelled"?"":"설명을 받지 못했습니다. 다시 눌러 주세요."+(e&&e.message?" ("+e.message+")":"");};
-function expPrompt(p,mins){const ov=D.ov[p]||[];let t=`너는 한의사 국가시험 예방의학 과외 선생이다. 첨부 그림은 「2026 예방의학 의지」 ${p}쪽이다. 학생은 6시간 안에 의지를 1회독하는 중이고 이 쪽에 쓸 수 있는 시간은 약 ${mins}분이다.
+function expPrompt(p,mins){const ov=D.ov[p]||[];const ref=D.topics[ov[0]||8];let t=`너는 한의사 국가시험 예방의학 과외 선생이다. 첨부 그림은 「2026 예방의학 의지」 ${p}쪽이다. 학생은 의련플레이(의련) 강의는 이미 들었고, 지금 의지를 빠르게 1회독하는 중이다. 이 쪽에 쓸 수 있는 시간은 약 ${mins}분이다.
 
-지켜야 할 것:
-1. 교재에 실린 순서 그대로, 소제목마다 한 묶음으로 설명한다. 소제목을 건너뛰거나 다시 묶지 않는다.
-2. 그림에 적힌 내용만 근거로 삼는다. 교재에 없는 보충은 꼭 필요할 때만 쓰고 그 줄 앞에 (보충)이라고 적는다. 그림에서 글자가 잘 안 읽히면 지어내지 말고 "교재 확인"이라고 적는다.
-3. 묶음마다 첫 줄에 둘 중 하나를 적는다.
-   - 🔁 의련플레이와 겹침 (주제 번호): 아래 의련플레이 자료에 같은 개념이 있을 때. 이때는 핵심만 한두 줄.
-   - 🆕 의련플레이에 없음: 아래 자료에 없을 때. 이때는 이 개념이 무엇인지, 왜 그런지, 헷갈리는 것과 어떻게 가르는지 쉬운 말로 풀어서 설명한다. 다만 지나치게 쉽게 뭉개지 말고 용어는 교재 표현 그대로 쓴다.
-4. ★ 표시, 굵은 글씨, 밑줄 친 부분은 빠뜨리지 말고 짚는다.
-5. 짧게 쓴다. 줄은 짧게 끊고, 표는 쓰지 않는다. 전체 분량은 한글 600~1000자.
-6. 맨 끝에 "⚠ 시험 포인트" 2~3줄.
-7. 한국어로만 답한다. 인사말이나 맺음말은 쓰지 않는다.
+학생이 원하는 것: 교재 문장을 다시 읽어 주는 설명은 필요 없다. 의련에 이미 있는 개념은 건드리지 않고, 의련에 없는 개념만 의련 강의 교재 정도의 밀도로 설명해 주기를 원한다.
+
+쓰는 법:
+1. 먼저 이 쪽의 개념을 교재 순서대로 훑어 둘로 가른다.
+   - 의련에 있는 것: 소제목 옆에 "☞ 련 p.○○" 표시가 있거나, 아래 의련플레이 자료에 같은 개념이 있는 것.
+   - 의련에 없는 것: 그 밖의 것.
+2. 첫 줄에 "🔁 의련플레이와 겹침: " 뒤에 의련에 있는 개념 이름만 쉼표로 나열한다(주제 번호를 알면 괄호로). 이 개념들은 설명하지 않는다. 하나도 없으면 "🔁 의련플레이와 겹침: 없음".
+3. 그다음 의련에 없는 개념을 교재 순서대로 하나씩 "🆕 개념 이름"으로 시작해 설명한다. 밀도는 아래 '의련플레이 밀도 예시' 정도로 맞춘다. 곧, 정의 한 줄 → 왜 그런지 또는 어떻게 돌아가는지 → 구체적인 예 하나 → 헷갈리는 것과 가르는 기준. 교재 문장을 그대로 옮기거나 되풀이하지 말고, 교재만 읽어서는 이해가 안 되는 부분을 채운다. 용어는 교재 표현 그대로 쓴다.
+4. 단순 나열(연도, 이름, 목록)처럼 이해할 것이 없는 항목은 설명하지 말고 "외울 것: …" 한 줄로만 묶는다.
+5. 교재에 없는 내용으로 설명을 보탤 때는 일반적으로 확립된 내용만 쓰고 그 줄 앞에 (보충)이라고 적는다. 확실하지 않으면 쓰지 않는다. 그림에서 글자가 잘 안 읽히면 지어내지 말고 "교재 확인"이라고 적는다.
+6. 줄은 짧게 끊고 표는 쓰지 않는다. 의련에 없는 개념이 많으면 ★ 표시·굵은 글씨·밑줄이 있는 것부터 쓴다.
+7. 맨 끝에 "⚠ 시험 포인트" 2~3줄. 한국어로만 답하고 인사말이나 맺음말은 쓰지 않는다.
 `;
-  if(ov.length){t+="\n이 쪽과 겹칠 수 있는 의련플레이 자료 (글자 인식본이라 오자가 있을 수 있음):\n";for(const n of ov)t+=`\n[주제 ${n}] ${D.topics[n].t}\n${D.topics[n].x}\n`;}
-  t+="\n의련플레이 전체 주제 목록: "+Object.keys(D.topics).map(n=>n+" "+D.topics[n].t).join(" / ")+"\n"+(ov.length?"":"이 쪽은 위 목록의 주제와 직접 겹치는 것으로 표시되어 있지 않다. 목록의 주제와 분명히 같은 개념일 때만 🔁를 쓴다.\n");return t;}
+  if(ov.length){t+="\n이 쪽과 겹치는 의련플레이 자료 (글자 인식본이라 오자가 있을 수 있음). 여기에 있는 개념은 설명하지 않는다:\n";for(const n of ov)t+=`\n[주제 ${n}] ${D.topics[n].t}\n${D.topics[n].x}\n`;}
+  else t+=`\n의련플레이 밀도 예시 (다른 주제의 글자 인식본, 내용이 아니라 설명의 촘촘함만 참고):\n${ref.x.slice(0,1400)}\n`;
+  t+="\n의련플레이 전체 주제 목록: "+Object.keys(D.topics).map(n=>n+" "+D.topics[n].t).join(" / ")+"\n";return t;}
 const busy={};
 async function makeExp(p,mins,show){if(S.exp[p]||busy[p])return;busy[p]=true;try{const img=await blobOf("r",p);
     const out=await ai(expPrompt(p,mins),[img.b],show?t=>{const el=document.querySelector('.exp[data-p="'+p+'"]');if(el)el.innerHTML=md(t);}:null);
@@ -156,9 +159,9 @@ function resume(){if(S.phase==="read")read();else if(S.phase==="quiz")quiz();els
 function readLeft(){return S.left?S.left:S.end-Date.now();}
 function read(){stopTick();const b=B(),p=b.pages[S.pg]||b.pages[0],per=Math.max(1,Math.round(b.read/b.pages.length));V={kind:"r",p};const ov=D.ov[p]||[];
   let h=`<div class="bar"><button class="fix ghost" id="homebtn" aria-label="목록">☰</button><div class="t"><b>${S.cur+1}. ${esc(b.title)}</b><span>의지 ${p}쪽 · ${S.pg+1}/${b.pages.length}쪽${b.qs.length?` · 끝나면 문제 ${b.qs.length}개`:""}</span></div><div class="clock" id="clock"></div></div><main>
-  <div class="chips">${ov.length?ov.map(n=>`<span class="chip">🔁 의련플레이와 겹침 · 주제 ${n} ${esc(D.topics[n].t)}</span>`).join(""):'<span class="chip no">🆕 의련플레이에 없는 쪽 · 풀어서 설명</span>'}</div>
+  <div class="chips">${ov.length?ov.map(n=>`<span class="chip">🔁 의련플레이와 겹침 · 주제 ${n} ${esc(D.topics[n].t)}</span>`).join(""):'<span class="chip no">🆕 의련플레이 주제와 겹치지 않는 쪽</span>'}</div>
   <div class="pgw" id="pgw"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"></div><div class="mut" style="text-align:center">그림을 누르면 크게 보입니다</div>
-  <div class="card"><div class="row"><b>설명</b><button class="fix ghost" id="speak">🔊 읽어 주기</button></div><div class="exp" data-p="${p}">${S.exp[p]?md(S.exp[p]):'<span class="mut">'+(keys().claude?"설명을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div>
+  <div class="card"><div class="row"><b>의련에 없는 개념 설명</b><button class="fix ghost" id="speak">🔊 읽어 주기</button></div><div class="exp" data-p="${p}">${S.exp[p]?md(S.exp[p]):'<span class="mut">'+(keys().claude?"설명을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div>
   <div id="qas">${(S.chat["r"+p]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div>
   <div class="ask"><input id="askin" placeholder="이 쪽에서 궁금한 것 묻기" enterkeyhint="send"><button class="fix mic" id="mic" aria-label="말로 묻기">🎤</button><button class="fix pri" id="asksend">묻기</button></div></div></main>
   <div class="foot"><button id="prev" ${S.pg?"":"disabled"}>이전 쪽</button><button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${S.pg<b.pages.length-1?'<button class="pri" id="next">다음 쪽</button>':`<button class="pri" id="toq">${b.qs.length?"문제 풀기":"마치기"}</button>`}</div>`;
@@ -204,7 +207,7 @@ function fin(){stopTick();const t=totals();const wrong=[];D.blocks.forEach(b=>b.
 function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
 $("#setclose").onclick=()=>$("#setdlg").close();
 $("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();sySync();if(!V)home();}};
-$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0};save();$("#setdlg").close();home();};
+$("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 모두 지우고 처음부터 다시 할까요?"))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},chat:{},pg:0,started:0,expv:2};save();$("#setdlg").close();home();};
 /* ---------- 기록 동기화 (bokseup-data) ---------- */
 const SY={busy:false,sha:null,t:null,note:""};
 function sySet(t){if(typeof t==="string")SY.note=t;const el=$("#synote");if(el)el.textContent=keys().gh?("기록 동기화: "+(SY.note||"켜짐")):"기록 동기화 토큰이 없어 이 기기에만 저장됩니다.";}
@@ -212,7 +215,7 @@ function syLater(){if(!keys().gh)return;clearTimeout(SY.t);SY.t=setTimeout(sySyn
 const u8b=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o);},b8u=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,"")),x=>x.charCodeAt(0)));
 function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref=main&t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
 function syMerge(L,R){const o=JSON.parse(JSON.stringify(L));const ord={idle:0,read:1,quiz:2,review:3,fin:4};
-  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
+  for(const k in R.ans||{})if(!o.ans[k])o.ans[k]=R.ans[k];if(R.expv===2)for(const k in R.exp||{})if(!o.exp[k])o.exp[k]=R.exp[k];
   for(const k in R.done||{})if(!o.done[k]||(R.done[k].at||0)>(o.done[k].at||0))o.done[k]=R.done[k];
   for(const k in R.chat||{})if(!o.chat[k]||R.chat[k].length>o.chat[k].length)o.chat[k]=R.chat[k];
   if(R.cur>o.cur||(R.cur===o.cur&&ord[R.phase]>ord[o.phase])){for(const k of["cur","phase","end","left","qStart","pg","readUsed","readStart"])o[k]=R[k];}
@@ -222,7 +225,7 @@ async function sySync(tries){const k=keys();if(!k.gh||SY.busy||!D)return;SY.busy
     if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=JSON.parse(b8u(c));}catch(e){remote=null;}}
     else if(r.status===404)SY.sha=null;else if(r.status===401||r.status===403){sySet("토큰이 맞지 않거나 기한이 지났습니다.");return;}else throw 0;
     const lr=Number(localStorage.getItem(LS+"-rev")||0),base=Number(localStorage.getItem(LS+"-base")||0);let push=false;
-    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
+    if(remote&&remote.rev>base){const before=S.phase+S.cur;if(lr>base){S=syMerge(S,remote.S);push=true;}else{S=Object.assign({cur:0,phase:"idle",ans:{},done:{},exp:{},chat:{}},remote.S);if(S.expv!==2){S.exp={};S.expv=2;}localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
       localStorage.setItem(LS,JSON.stringify(S));if(!V&&!tick)home();else if(before!==S.phase+S.cur&&!tick)resume();}
     else if(lr>base||!remote)push=true;
     if(push){const rev=Math.max(Date.now(),lr),body={message:"sync",branch:"main",content:u8b(JSON.stringify({rev,S}))};if(SY.sha)body.sha=SY.sha;const p=await syApi("PUT",body);
