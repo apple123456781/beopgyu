@@ -79,13 +79,13 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261223041509",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261223045615",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#+\s*/gm,"");
 const GPT={model:"gpt-6.2-sol",fast:"gpt-6-luna"};
-function aiProv(k){return k.ai==="claude"?(k.claude?"claude":""):k.openai?"gpt":"";}
+function aiProv(k){return k.ai==="claude"&&k.claude?"claude":k.openai?"gpt":"";}
 /* ---------- AI 비용 재기 ---------- */
 const KRW=1400,COST_LS="bokseup-cost-v1",COST_STEP=20000,ASK_KRW=700;
 const PRICE=[[/gpt-6[.\d]*-sol/,2,10,.1],[/gpt-6[.\d]*-luna/,.1,.5,.01],[/gpt-6[.\d]*-terra/,1,5,.05],[/astra/,8,40,.4],[/haiku/,.1,.5,.01],[/sonnet/,2,10,.1],[/opus/,4,20,.2],[/fable/,8,40,.2]];
@@ -120,11 +120,15 @@ const estWon=(inTok,outTok)=>usdOf(aiModel(keys()),inTok,outTok)*KRW;
 
 const aiErrRes=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{"content-type":"application/json"}});
 /* 두 회사 응답을 같은 모양으로 돌려준다. 잔액 부족은 402로 통일한다. */
+/* Claude가 잔액·키 문제로 안 되면 설정을 GPT로 돌리고 같은 요청을 이어서 보낸다 */
+let gptTold=false;
+function toGpt(k,body,signal,why){try{const o=JSON.parse(localStorage.getItem("beopgyu-keys-v1")||"{}");o.ai="gpt";localStorage.setItem("beopgyu-keys-v1",JSON.stringify(o));}catch(e){}if(!gptTold){gptTold=true;aiAsk("GPT로 바꿨습니다",why+" 해설을 GPT로 이어서 만듭니다. Claude를 다시 쓰려면 설정의 「해설 AI」에서 고르면 됩니다.",[["ok","확인"]]);}return aiFetch({...k,ai:"gpt"},body,signal);}
 async function aiFetch(k,body,signal){
   const inT=reqTok(body),mdl=aiProv(k)==="gpt"?((body.model===k.fast||/haiku/.test(body.model))?GPT.fast:(k.gpt||GPT.model)):body.model,one=usdOf(mdl,inT,2500)*KRW;
   if(one>=500){const v=await aiAsk("비싼 요청입니다",`이 요청 하나에 약 ${won(one)}이 듭니다 (${mdl}).`,[["go","그래도 보내기"],["no","보내지 않기"]]);if(v!=="go")throw new DOMException("","AbortError");}
   if(aiProv(k)!=="gpt"){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
-    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}return aiErrRes(/credit balance/i.test(m)?402:r.status,m);}
+    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}const nc=r.status===402||/credit balance/i.test(m);if(nc&&k.openai)return toGpt(k,body,signal,"Claude 잔액이 부족해서");return aiErrRes(nc?402:r.status,m);}
+    if((r.status===401||r.status===403)&&k.openai)return toGpt(k,body,signal,"Claude 키가 맞지 않아서");
     if(!r.ok||!r.body)return r;const[a,b]=r.body.tee();(async()=>{const rd=b.getReader(),td=new TextDecoder();let buf="",i=0,c=0,o=0,n=0;const read=l=>{if(!l.startsWith("data:"))return;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){return;}const u=(ev.message&&ev.message.usage)||ev.usage;if(u){if(u.input_tokens!=null)i=u.input_tokens+(u.cache_creation_input_tokens||0);if(u.cache_read_input_tokens)c=u.cache_read_input_tokens;if(u.output_tokens!=null)o=u.output_tokens;}if(ev.delta&&ev.delta.text)n+=ev.delta.text.length;};
       try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let x;while((x=buf.indexOf("\n"))>=0){read(buf.slice(0,x).trim());buf=buf.slice(x+1);}}}catch(e){}costAdd(usdOf(mdl,(i||inT)+c,Math.max(o,n*.9),c));})();
     return new Response(a,{status:200});}
