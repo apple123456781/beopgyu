@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <p class="muted small" style="margin:6px 0 0">키와 암호는 이 기기에만 저장됩니다. 해설·채점은 Claude가, 말 받아쓰기는 OpenAI가 맡습니다.</p>
 <label class="fld"><span class="small">앱 암호 (문제를 여는 암호)</span><input id="k-pass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <label class="fld"><span class="small">Claude API 키 (sk-ant-…)</span><input id="k-claude" type="password" autocomplete="off"></label>
-<label class="fld"><span class="small">OpenAI API 키 (sk-…) · 말하기용</span><input id="k-openai" type="password" autocomplete="off"></label>
+<label class="fld"><span class="small">OpenAI API 키 (sk-…) · 해설·말하기</span><input id="k-openai" type="password" autocomplete="off"></label> <label class="fld"><span class="small">해설 AI</span><select id="k-ai" style="width:100%;font:inherit;padding:10px;border-radius:10px"><option value="gpt">GPT (OpenAI 크레딧)</option><option value="claude">Claude (Claude 크레딧)</option></select></label>
 <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">모델 이름 바꾸기</summary>
 <label class="fld"><span class="small">Claude 모델 (해설·채점·질문)</span><input id="k-model" autocomplete="off" autocapitalize="off"></label>
 <label class="fld"><span class="small">생각 깊이 (low · medium · high)</span><input id="k-effort" autocomplete="off" autocapitalize="off"></label>
@@ -250,17 +250,38 @@ const C="①②③④⑤", LS="bonc-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-fable-5-2",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
-function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt,gh:k.gh||""};}
-function mkSample(){if(!keys().claude)return null;
+const GPT={model:"gpt-6.2-sol",fast:"gpt-6-luna"};
+function aiProv(k){return k.ai==="claude"&&k.claude?"claude":k.openai?"gpt":k.claude?"claude":"";}
+const aiErrRes=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{"content-type":"application/json"}});
+/* 두 회사 응답을 같은 모양으로 돌려준다. 잔액 부족은 402로 통일한다. */
+async function aiFetch(k,body,signal){
+  if(aiProv(k)!=="gpt"){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
+    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}return aiErrRes(/credit balance/i.test(m)?402:r.status,m);}return r;}
+  const quick=body.model===k.fast||/haiku/.test(body.model),eff=quick?"low":((body.output_config||{}).effort||"medium");
+  const messages=body.messages.map(m=>({role:m.role,content:typeof m.content==="string"?m.content:m.content.map(p=>p.type==="image"?{type:"image_url",image_url:{url:"data:"+p.source.media_type+";base64,"+p.source.data,detail:"high"}}:{type:"text",text:p.text})}));
+  const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
+  let r;for(let t=0;t<2;t++){r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal,headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify(req)});
+    if(r.ok)break;let er={};try{er=(await r.json()).error||{};}catch(e){}
+    if(er.code==="insufficient_quota"||er.type==="insufficient_quota"||r.status===402)return aiErrRes(402,er.message||"");
+    if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
+    return aiErrRes(r.status,er.message||"");}
+  const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="";
+  return new Response(new ReadableStream({async pull(c){for(;;){const{done,value}=await rd.read();if(done){c.close();return;}buf+=td.decode(value,{stream:true});let i,out="";
+    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l.startsWith("data:")||l.includes("[DONE]"))continue;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){continue;}
+      if(ev.error){out+="data: "+JSON.stringify({type:"error",error:{message:ev.error.message}})+"\n\n";continue;}
+      const x=ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content;if(x)out+="data: "+JSON.stringify({type:"content_block_delta",delta:{type:"text_delta",text:x}})+"\n\n";}
+    if(out){c.enqueue(te.encode(out));return;}}},cancel(x){return rd.cancel(x);}}),{status:200});}
+const noCredit=()=>(aiProv(keys())==="gpt"?"OpenAI":"Claude")+" API 잔액이 부족합니다. 크레딧을 충전하거나 설정에서 해설 AI를 바꿔 주세요.";
+function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt,gh:k.gh||"",ai:k.ai||"gpt",gpt:k.gpt||""};}
+function mkSample(){if(!aiProv(keys()))return null;
   const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b);});
   const f=async(input,o)=>{o=o||{};const k=keys();const src=typeof input==="string"?[{role:"user",content:input}]:input;const msgs=[];
     for(const m of src){const l=msgs[msgs.length-1];if(l&&l.role===m.role)l.content+="\n\n"+m.content;else msgs.push({role:m.role,content:m.content});}
     if(o.images){const list=o.images instanceof Blob?[o.images]:Array.from(o.images),last=msgs[msgs.length-1],parts=[];
       for(const b of list)parts.push({type:"image",source:{type:"base64",media_type:b.type||"image/jpeg",data:await b64(b)}});parts.push({type:"text",text:last.content});last.content=parts;}
-    let res;try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:o.signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify(o.modelTier==="quick"?{model:k.fast,max_tokens:2000,stream:true,messages:msgs}:Object.assign({model:k.model,max_tokens:12000,stream:true,messages:msgs},k.effort&&k.effort!=="none"?{output_config:{effort:k.effort}}:{}))});}
+    let res;try{res=await aiFetch(k,o.modelTier==="quick"?{model:k.fast,max_tokens:2000,stream:true,messages:msgs}:Object.assign({model:k.model,max_tokens:12000,stream:true,messages:msgs},k.effort&&k.effort!=="none"?{output_config:{effort:k.effort}}:{}),o.signal);}
     catch(e){throw{code:e&&e.name==="AbortError"?"cancelled":"upstream_error",message:String(e)};}
-    if(!res.ok){let msg="";try{msg=(await res.json()).error.message;}catch(e){}throw{code:res.status===401||res.status===403?"bad_key":res.status===429?"rate_limited":res.status===400||res.status===404?"bad_request":"upstream_error",message:msg};}
+    if(!res.ok){let msg="";try{msg=(await res.json()).error.message;}catch(e){}throw{code:res.status===401||res.status===403?"bad_key":res.status===402?"no_credit":res.status===429?"rate_limited":res.status===400||res.status===404?"bad_request":"upstream_error",message:msg};}
     const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="";
     try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;let ev;try{ev=JSON.parse(line.slice(5));}catch(e){continue;}
@@ -334,7 +355,7 @@ function chatIds(){return Object.keys(S.chats).filter(k=>(S.chats[k].msgs||[]).l
 function badges(){const r=activeReview().length,c=chatIds().length;$("#n-review").textContent=r?r:"";$("#n-notes").textContent=c?c:"";
   for(const t of document.querySelectorAll(".tab")){const on=(t.dataset.go===V.v)||(t.dataset.go==="home"&&!["review","notes","rv","menu"].includes(V.v))||(t.dataset.go==="review"&&V.v==="rv");if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");}}
 function go(v){V=v;viewSave();render();window.scrollTo(0,0);}
-function aiMsg(e){const c=e&&e.code;if(c==="cancelled")return"";if(c==="bad_key")return"Claude API 키가 맞지 않습니다. API 연결하기에서 다시 넣어 주세요.";if(c==="bad_request")return"Claude가 요청을 받지 않았습니다. API 연결하기에서 모델 이름을 확인해 주세요."+(e.message?" ("+e.message+")":"");if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"){sampleOff=true;return"이 화면에서는 AI 기능을 쓸 수 없습니다. 해설과 직접 입력 채점은 그대로 쓸 수 있습니다.";}
+function aiMsg(e){const c=e&&e.code;if(c==="cancelled")return"";if(c==="no_credit")return noCredit();if(c==="bad_key")return"AI 키가 맞지 않습니다. API 연결하기에서 다시 넣어 주세요.";if(c==="bad_request")return"AI가 요청을 받지 않았습니다. API 연결하기에서 모델 이름을 확인해 주세요."+(e.message?" ("+e.message+")":"");if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"){sampleOff=true;return"이 화면에서는 AI 기능을 쓸 수 없습니다. 해설과 직접 입력 채점은 그대로 쓸 수 있습니다.";}
   if(c==="rate_limited")return"요청이 많아 잠시 쉬어야 합니다. 조금 뒤에 다시 눌러 주세요.";if(c==="session_expired")return"로그인이 만료됐습니다. 다시 로그인한 뒤 시도해 주세요.";
   if(c==="image_rejected")return"이 사진은 읽을 수 없습니다. JPG나 PNG로 다시 찍어 올려 주세요.";if(c==="images_unavailable")return"이 화면에서는 사진을 AI에 보낼 수 없습니다. 아래에서 답을 직접 눌러 입력해 주세요.";
   if(c==="refused"||c==="empty_completion"||c==="invalid_json")return"답을 받지 못했습니다. 다시 시도해 주세요.";return"연결이 끊겼습니다. 다시 시도해 주세요.";}
@@ -390,7 +411,7 @@ function renderGrade(){if(!G||G.n!==V.n){const a=S.attempts[V.n];G={n:V.n,files:
     <button class="btn pri" id="readbtn" ${G.files.length&&!G.busy&&sample&&!sampleOff&&!imgOff?"":"disabled"}>표기 읽기</button></div>
     <div class="thumbs" style="margin-top:8px">${G.files.map(f=>`<span>${esc(f.name)}</span>`).join("")}</div>
     <p class="muted small" id="gmsg" style="margin:8px 0 0">${esc(G.msg||"사진은 한 장에 한 쪽씩, 글씨가 보이게 똑바로 찍으면 잘 읽힙니다. PDF는 통째로 올리면 됩니다.")}</p>
-    ${sampleOff||imgOff?`<p class="err">API 연결하기에서 Claude 키를 넣으면 사진을 읽습니다. 지금은 아래에서 답을 직접 눌러 입력해 주세요.</p>`:""}</section>
+    ${sampleOff||imgOff?`<p class="err">API 연결하기에서 OpenAI나 Claude 키를 넣으면 사진을 읽습니다. 지금은 아래에서 답을 직접 눌러 입력해 주세요.</p>`:""}</section>
   <section class="card"><h2 class="sec">2. 읽은 답 확인하고 고치기 <span class="chip" style="margin-left:6px">${filled}/${TOTAL} 입력</span>${uns?` <span class="chip warn">확인 필요 ${uns}</span>`:""}</h2>
     <p class="muted small" style="margin:0 0 10px">숫자를 누르면 답이 바뀝니다. △를 누르면 헷갈린 선지를 고를 수 있습니다. 노란 칸은 표기가 흐려 확인이 필요한 문제입니다.</p>
     <div class="grid45">${grid}</div>
@@ -515,7 +536,7 @@ function renderStudy(){const n=V.n,a=S.attempts[n];if(!a){go({v:"home"});return;
   <aside class="card chat"><h2 class="sec" style="margin:0">이 문제 질문하기</h2><div class="log" id="log"></div>
 <div class="faq" role="group" aria-label="자주 묻는 질문"><button type="button" class="btn sm" data-faq="page">몇 쪽 봐야 해?</button><button type="button" class="btn sm" data-faq="detail">선지별로 더 자세히</button><button type="button" class="btn sm" data-faq="insight">인사이트</button></div><div id="pgbox"></div>
     <div class="ask"><textarea id="ask" rows="2" placeholder="질문이나 메모를 말하거나 적으세요" aria-label="질문 또는 메모"></textarea><button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="말하기">말하기</button><button class="btn sm" id="miccancel" hidden>취소</button><button class="btn" id="askmemo">메모</button><button class="btn pri" id="send">질문</button></div>
-    <p class="muted small" id="askmsg" style="margin:0">${sample&&!sampleOff?(dict?"":"말하기는 API 연결하기에서 OpenAI 키를 넣으면 켜집니다."):"API 연결하기에서 Claude 키를 넣으면 질문할 수 있습니다."}</p></aside></div>`;
+    <p class="muted small" id="askmsg" style="margin:0">${sample&&!sampleOff?(dict?"":"말하기는 API 연결하기에서 OpenAI 키를 넣으면 켜집니다."):"API 연결하기에서 OpenAI나 Claude 키를 넣으면 질문할 수 있습니다."}</p></aside></div>`;
   paintLog();wireAsk();paintMemos();paintClips(n,id);if(needTut(a,id)&&!(a.tut&&a.tut[id]))tutorAll(n);
   $("#star").onclick=()=>{const it=S.review.items[id];if(it&&!it.cleared){it.cleared=true;}else{S.review.items[id]=Object.assign({why:{}},it,{set:n,cleared:false,added:now()});S.review.items[id].why.star=true;}saveReview();badges();$("#star").textContent=(S.review.items[id]&&!S.review.items[id].cleared)?"복습함에서 빼기":"복습함에 담기";};
   $("#prev").onclick=()=>{stopAll();V.i=i-1;go(V);};
@@ -878,11 +899,11 @@ async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass")
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28));const arr=JSON.parse(new TextDecoder().decode(plain));
   Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=5))V={v:"home"};if(V.v==="rv")V.pick=0;render();}
-function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
-function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh}));sample=mkSample();sampleOff=!sample;imgOff=false;}
+function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
+function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh,ai:$("#k-ai").value,gpt:keys().gpt}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
-$("#apitest").onclick=async()=>{readApi();const m=$("#apimsg");if(!sample){m.textContent="Claude API 키를 넣어 주세요.";return;}m.textContent="확인하는 중입니다.";try{await sample("한 단어로만 답하세요: 확인");m.textContent="Claude 연결됨."+(keys().openai?" OpenAI 키는 말하기를 처음 쓸 때 확인됩니다.":" OpenAI 키가 없어 말하기는 꺼져 있습니다.");}catch(x){m.textContent=aiMsg(x)||"연결하지 못했습니다.";}};
+$("#apitest").onclick=async()=>{readApi();const m=$("#apimsg");if(!sample){m.textContent="OpenAI나 Claude 키를 넣어 주세요.";return;}m.textContent="확인하는 중입니다.";try{await sample("한 단어로만 답하세요: 확인");m.textContent=(aiProv(keys())==="gpt"?"GPT":"Claude")+" 연결됨."+(keys().openai?" OpenAI 키는 말하기를 처음 쓸 때 확인됩니다.":" OpenAI 키가 없어 말하기는 꺼져 있습니다.");}catch(x){m.textContent=aiMsg(x)||"연결하지 못했습니다.";}};
 (function(){const m=/^#join=(.+)$/.exec(location.hash);if(!m)return;try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));const k=keys();localStorage.setItem(KEYS_LS,JSON.stringify(Object.assign(k,{pass:j.p||k.pass,claude:j.c||k.claude,openai:j.o||k.openai,gh:j.g||k.gh})));}catch(e){}history.replaceState(null,"",location.pathname);})();
 function invLink(){const k=keys(),j={p:k.pass};if($("#inv-keys").checked){j.c=k.claude;j.o=k.openai;if(k.gh)j.g=k.gh;}const b=btoa(unescape(encodeURIComponent(JSON.stringify(j)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");$("#inv-link").value=location.origin+location.pathname+"#join="+b;$("#invmsg").textContent=k.pass?"":"먼저 API 연결하기에서 앱 암호를 넣어 주세요.";}
 $("#invbtn").onclick=()=>{$("#inv-keys").checked=false;invLink();$("#invshare").hidden=!navigator.share;$("#invdlg").showModal();};$("#inv-keys").onchange=invLink;$("#invclose").onclick=()=>$("#invdlg").close();
@@ -895,7 +916,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"본초 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1222-053943";
+const APPVER="1223-040639";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});

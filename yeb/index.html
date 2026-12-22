@@ -71,7 +71,7 @@ a{color:var(--ac)}
 <b>설정</b>
 <label>앱 암호</label><input id="k-pass" autocomplete="off" autocapitalize="off">
 <label>Claude API 키 (설명·질문 답변에 사용)</label><input id="k-claude" type="password" autocomplete="off">
-<input id="k-openai" type="hidden">
+<label>OpenAI API 키 (해설·말로 묻기)</label><input id="k-openai" type="password" autocomplete="off"><label>해설 AI</label><select id="k-ai" style="width:100%;font:inherit;padding:10px;border-radius:10px"><option value="gpt">GPT (OpenAI 크레딧)</option><option value="claude">Claude (Claude 크레딧)</option></select>
 <label>기록 동기화 토큰 (다른 과목 앱과 같은 것)</label><input id="k-gh" type="password" autocomplete="off">
 <p class="mut" id="setmsg"></p>
 <div class="row"><button type="button" id="setclose">닫기</button><button class="pri" id="setsave" value="ok">저장</button></div>
@@ -79,11 +79,33 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261222053704",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261223040639",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const md=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#+\s*/gm,"");
+const GPT={model:"gpt-6.2-sol",fast:"gpt-6-luna"};
+function aiProv(k){return k.ai==="claude"&&k.claude?"claude":k.openai?"gpt":k.claude?"claude":"";}
+const aiErrRes=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{"content-type":"application/json"}});
+/* 두 회사 응답을 같은 모양으로 돌려준다. 잔액 부족은 402로 통일한다. */
+async function aiFetch(k,body,signal){
+  if(aiProv(k)!=="gpt"){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
+    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}return aiErrRes(/credit balance/i.test(m)?402:r.status,m);}return r;}
+  const quick=body.model===k.fast||/haiku/.test(body.model),eff=quick?"low":((body.output_config||{}).effort||"medium");
+  const messages=body.messages.map(m=>({role:m.role,content:typeof m.content==="string"?m.content:m.content.map(p=>p.type==="image"?{type:"image_url",image_url:{url:"data:"+p.source.media_type+";base64,"+p.source.data,detail:"high"}}:{type:"text",text:p.text})}));
+  const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
+  let r;for(let t=0;t<2;t++){r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal,headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify(req)});
+    if(r.ok)break;let er={};try{er=(await r.json()).error||{};}catch(e){}
+    if(er.code==="insufficient_quota"||er.type==="insufficient_quota"||r.status===402)return aiErrRes(402,er.message||"");
+    if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
+    return aiErrRes(r.status,er.message||"");}
+  const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="";
+  return new Response(new ReadableStream({async pull(c){for(;;){const{done,value}=await rd.read();if(done){c.close();return;}buf+=td.decode(value,{stream:true});let i,out="";
+    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l.startsWith("data:")||l.includes("[DONE]"))continue;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){continue;}
+      if(ev.error){out+="data: "+JSON.stringify({type:"error",error:{message:ev.error.message}})+"\n\n";continue;}
+      const x=ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content;if(x)out+="data: "+JSON.stringify({type:"content_block_delta",delta:{type:"text_delta",text:x}})+"\n\n";}
+    if(out){c.enqueue(te.encode(out));return;}}},cancel(x){return rd.cancel(x);}}),{status:200});}
+const noCredit=()=>(aiProv(keys())==="gpt"?"OpenAI":"Claude")+" API 잔액이 부족합니다. 크레딧을 충전하거나 설정에서 해설 AI를 바꿔 주세요.";
 function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return k;}
 function setKeys(o){const k=Object.assign(keys(),o);localStorage.setItem(KEYS_LS,JSON.stringify(k));}
 /* ---------- 암호 풀기 ---------- */
@@ -106,18 +128,17 @@ const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),s=Mat
 /* ---------- AI ---------- */
 let ctl=null;
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b);});
-async function ai(text,imgs,onText,signal){const k=keys();if(!k.claude)throw{code:"no_key"};const parts=[];
+async function ai(text,imgs,onText,signal){const k=keys();if(!aiProv(k))throw{code:"no_key"};const parts=[];
   for(const b of imgs||[])parts.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:await b64(b)}});parts.push({type:"text",text});
   const model=(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model;
-  let res;try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model,max_tokens:4000,stream:true,messages:[{role:"user",content:parts}],output_config:{effort:"low"}})});}catch(e){throw{code:e&&e.name==="AbortError"?"cancelled":"net"};}
-  if(!res.ok){let m="";try{m=(await res.json()).error.message;}catch(e){}throw{code:res.status===401||res.status===403?"bad_key":res.status===429?"busy":"bad",message:m};}
+  let res;try{res=await aiFetch(k,{model,max_tokens:4000,stream:true,messages:[{role:"user",content:parts}],output_config:{effort:"low"}},signal);}catch(e){throw{code:e&&e.name==="AbortError"?"cancelled":"net"};}
+  if(!res.ok){let m="";try{m=(await res.json()).error.message;}catch(e){}throw{code:res.status===401||res.status===403?"bad_key":res.status===402?"no_credit":res.status===429?"busy":"bad",message:m};}
   const rd=res.body.getReader(),td=new TextDecoder();let buf="",out="";
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let i;
     while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;let ev;try{ev=JSON.parse(line.slice(5));}catch(e){continue;}
       if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.type==="text_delta"){out+=ev.delta.text;if(onText)onText(out);}}}
   if(!out.trim())throw{code:"empty"};return out;}
-const aiErr=e=>{const c=e&&e.code;return c==="no_key"?"Claude API 키가 없어 설명을 만들 수 없습니다. 오른쪽 위 설정에서 키를 넣어 주세요. 교재 쪽과 문제는 그대로 쓸 수 있습니다.":c==="bad_key"?"Claude API 키가 맞지 않습니다. 설정에서 다시 넣어 주세요.":c==="busy"?"요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 눌러 주세요.":c==="cancelled"?"":"설명을 받지 못했습니다. 다시 눌러 주세요."+(e&&e.message?" ("+e.message+")":"");};
+const aiErr=e=>{const c=e&&e.code;return c==="no_key"?"AI 키가 없어 설명을 만들 수 없습니다. 오른쪽 위 설정에서 키를 넣어 주세요. 교재 쪽과 문제는 그대로 쓸 수 있습니다.":c==="no_credit"?noCredit():c==="bad_key"?"AI 키가 맞지 않습니다. 설정에서 다시 넣어 주세요.":c==="busy"?"요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 눌러 주세요.":c==="cancelled"?"":"설명을 받지 못했습니다. 다시 눌러 주세요."+(e&&e.message?" ("+e.message+")":"");};
 function ovwPrompt(bi){const b=D.blocks[bi];const tp=[...new Set(b.pages.flatMap(p=>D.ov[p]||[]))];
   let t=`너는 한의사 국가시험 예방의학을 가르친다. 첨부 그림은 「2026 예방의학 의지」 ${b.pages.slice(0,6).join(", ")}쪽이다(그림 순서대로). 학생은 이 범위를 직접 읽기 전에 네가 쓴 개괄을 먼저 1~2분 읽고, 그다음 교재를 스스로 읽으며 공부하고, 끝나면 아래 의지 문제를 푼다.
 
@@ -255,7 +276,7 @@ function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.fr
   const askBox=`<div class="card"><div id="qas">${(S.chat[ck]||[]).map(c=>`<div class="qa"><div class="q">${esc(c.q)}</div><div class="exp">${md(c.a)}</div></div>`).join("")}</div><div class="ask"><input id="askin" placeholder="${isO?"이 범위에서":"이 쪽에서"} 궁금한 것 묻기" enterkeyhint="send"><button class="fix mic" id="mic" aria-label="말로 묻기">🎤</button><button class="fix pri" id="asksend">묻기</button></div></div>`;
   const MID='<button class="fix" id="penbtn">필기</button><button class="fix" id="zoom">크게</button><button class="fix" id="askbtn">묻기</button>';
   let h=`<div class="bar"><button class="fix ghost" id="homebtn" aria-label="목록">☰</button><div class="t"><b>${bi+1}. ${esc(b.title)}</b><span>${isO?"먼저 읽는 개괄":`의지 ${p}쪽 · ${S.pg+1}/${b.pages.length}쪽`}${F?" · 필기본 보기":b.qs.length?` · 끝나면 문제 ${b.qs.length}개`:""}</span></div>${F?"":'<div class="clock" id="clock"></div>'}</div><main class="${isO?"":"rd"}">`;
-  if(isO)h+=`<div class="card"><div class="mut">의지 ${b.pages[0]}${b.pages.length>1?"~"+b.pages[b.pages.length-1]:""}쪽을 읽기 전에 훑는 개괄입니다. 읽고 나서 교재로 넘어가세요.</div><div class="exp ovw" id="ovw">${S.ovw[bi]?ovwHTML(S.ovw[bi]):'<span class="mut">'+(keys().claude?"개괄을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div></div>${askBox}`;
+  if(isO)h+=`<div class="card"><div class="mut">의지 ${b.pages[0]}${b.pages.length>1?"~"+b.pages[b.pages.length-1]:""}쪽을 읽기 전에 훑는 개괄입니다. 읽고 나서 교재로 넘어가세요.</div><div class="exp ovw" id="ovw">${S.ovw[bi]?ovwHTML(S.ovw[bi]):'<span class="mut">'+(aiProv(keys())?"개괄을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div></div>${askBox}`;
   else h+=`${PT[b.pt]?`<div class="trend"><b>${PT[b.pt][0]}</b> ${PT[b.pt][1]}${D.star&&D.star[p]?` <span class="st">${starTxt(D.star[p])}</span>`:""}</div>`:""}<div class="pgw" id="pgw"><div class="sheet ${hasSide(p)?"":"solo"}" id="sheet"><div class="pgi"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"><div id="marks"></div><canvas id="ink"></canvas></div>
   <div class="scol" id="scol">${scolHTML(p)}</div><svg id="sln"></svg></div></div>
   <div id="pentools" style="display:none">${penSw()}${hlSw()}<button class="fix" id="undo">되돌리기</button></div>
@@ -263,7 +284,7 @@ function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.fr
   if(F)h+=`</main><div class="foot"><button id="fprev" ${bi===0&&S.pg===0?"disabled":""}>이전</button>${MID}${b.qs.length?'<button class="fix" id="ftimed">문제</button>':""}<button class="pri" id="fnext" ${bi===D.blocks.length-1&&S.pg>=b.pages.length-1?"disabled":""}>다음</button></div>`;
   else h+=`</main><div class="foot"><button id="prev" ${S.pg?"":"disabled"}>이전</button>${isO?"":MID}<button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${isO?'<button class="pri" id="next">교재 읽기</button>':S.pg<b.pages.length-1?'<button class="pri" id="next">다음</button>':`<button class="pri" id="toq">${b.qs.length?"문제":"마치기"}</button>`}</div>`;
   app.innerHTML=h;fillImgs();scrollTo(0,0);
-  if(isO){if(!S.ovw[bi]&&keys().claude)makeOvw(bi);$("#ovw").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.innerHTML='<span class="mut">개괄을 쓰는 중입니다.</span>';makeOvw(bi);}};}
+  if(isO){if(!S.ovw[bi]&&aiProv(keys()))makeOvw(bi);$("#ovw").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.innerHTML='<span class="mut">개괄을 쓰는 중입니다.</span>';makeOvw(bi);}};}
   else{paintMarks();inkWire();penPaint();const im=app.querySelector("img.pg");im.addEventListener("load",()=>{inkDraw();layNotes();});inkDraw();layNotes();
     $("#zoom").onclick=()=>{$("#pgw").classList.toggle("zoom");$("#zoom").textContent=$("#pgw").classList.contains("zoom")?"작게":"크게";layNotes();inkDraw();};$("#penbtn").onclick=()=>{pen=!pen;penPaint();};$("#undo").onclick=()=>{const a=S.ink[p];if(a&&a.length){a.pop();save();inkDraw();}};
     const su=()=>app.querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x.dataset.c===penColor));su();app.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{penColor=b.dataset.c;su();});
@@ -397,14 +418,14 @@ ${ns.map(n=>{const q=QT[n];return `[${n}] ${q.s}${q.t?"\n"+q.t.map(r=>r.join(" |
 JSON 하나만 쓴다. 문제 번호와 선지 번호(1~5)가 열쇠다. 예: {"7":{"2":"설명","4":"설명"}}`,[]);
     const j=jparse(t);for(const n of ns){const o=j[n]||{},x={};for(const [k] of fl[n])if(typeof o[k]==="string")x[k]=o[k];const cur=lg[n]&&((S.log||{})[n]||[]).find(l=>l.r===lg[n].r&&l.at===lg[n].at);if(cur)cur.x=Object.assign(cur.x||{},x);}save();}catch(e){}
   for(const n of ns){delete busy["x"+n];flagPaint(n);}}
-function explainAll(bi){if(!keys().claude)return;const ns=D.blocks[bi].qs.filter(n=>qtOk(n)&&flags(n).some(([k])=>!((lastLog(n,rdOf(bi))||{}).x||{})[k]));if(ns.length)pool(chunk(ns,2).map(c=>()=>S.cur===bi?explainSome(c):Promise.resolve()),2);}
+function explainAll(bi){if(!aiProv(keys()))return;const ns=D.blocks[bi].qs.filter(n=>qtOk(n)&&flags(n).some(([k])=>!((lastLog(n,rdOf(bi))||{}).x||{})[k]));if(ns.length)pool(chunk(ns,2).map(c=>()=>S.cur===bi?explainSome(c):Promise.resolve()),2);}
 /* ---------- 채점 결과에 쓰는 조각 ---------- */
 const markLine=l=>{const m=l&&l.m||{},k=Object.keys(m);return k.length?`<span class="mut"> · 내 표시 ${k.map(i=>NUM[i-1]+MK[m[i]]).join(" ")}</span>`:"";};
 function expHTML(n){const e=QE(n);if(!e||!qtOk(n))return `<div class="mut" style="margin-top:8px">의지 해설 (같은 단 문제들의 해설이 함께 보입니다)</div><img data-k="a" data-n="${D.qm[n].a}" alt="의지 해설">`;
   const own=e.m.filter(x=>x.includes("["+n+"]")),rest=e.m.filter(x=>!own.includes(x));
   return `<div class="ex"><b class="ec" data-z="ec">${esc(e.c)}</b>${own.map(x=>`<p data-z="m${e.m.indexOf(x)}">${md(x)}</p>`).join("")}${e.t?`<p data-z="t">${md(e.t)}</p>`:""}<div class="et">${e.p?`<div data-z="ep">${esc(e.p)}</div>`:""}<div data-z="er">${esc(e.r)}</div></div>${rest.length?`<details><summary>관련 의지 내용</summary><ul>${rest.map(x=>`<li data-z="m${e.m.indexOf(x)}">${md(x)}</li>`).join("")}</ul></details>`:""}<button class="ghost" data-aimg="${n}">의지 해설 원문</button></div>`;}
 function aimgTap(e){const b=e.target.closest("button[data-aimg]");if(b){const nx=b.nextElementSibling;if(nx)nx.remove();else{b.insertAdjacentHTML("afterend",`<img data-k="a" data-n="${D.qm[b.dataset.aimg].a}" alt="의지 해설 원문">`);fillImgs();}return true;}
-  const f=e.target.closest("button[data-fx]");if(f){if(!keys().claude)alert(aiErr({code:"no_key"}));else explainSome([Number(f.dataset.fx)]);return true;}return false;}
+  const f=e.target.closest("button[data-fx]");if(f){if(!aiProv(keys()))alert(aiErr({code:"no_key"}));else explainSome([Number(f.dataset.fx)]);return true;}return false;}
 const rvBox=n=>{if(!hasInk(n,rvR()))return qBox(n,true);const mk=()=>{const ok=rvA(n)===D.ans[n];return `<span class="rm ${ok?"o":"x"}">${ok?"○":"／"}</span><span class="ra">${ok?"":"정답 "+NUM[D.ans[n]-1]}</span>`;};return isPg(n,rvR())&&PGM()?cropHTML(n,mk()):pqHTML([n],mk);};
 /* ---------- 푼 기록 ---------- */
 function logHome(){stopTick();hush();V=null;const bs=D.blocks.map((b,i)=>[b,i,roundsOf(i)]).filter(x=>x[2].length);
@@ -512,9 +533,9 @@ function nextBlock(){if(S.fromFree){S.fromFree=false;S.freeCur=Math.min(S.cur+1,
 function fin(){stopTick();const t=totals();const wrong=[];D.blocks.forEach(b=>b.qs.forEach(n=>{if(S.ans[n]&&S.ans[n]!==D.ans[n])wrong.push(n);}));
   app.innerHTML=`<main><h1>1회독 끝</h1><div class="card"><b>쓴 시간 ${fmt(t.r+t.q)}</b><div class="mut">읽기 ${fmt(t.r)} · 문제 ${fmt(t.q)} · 정답 ${t.sc}/${t.n}</div></div><div class="card"><b>틀린 문제 ${wrong.length}개</b><div class="mut">${wrong.map(n=>"["+n+"] 의지 "+D.qm[n].p+"쪽").join(" · ")||"없습니다"}</div></div><button id="hb">목록 보기</button></main>`;$("#hb").onclick=()=>{S.phase="fin";home();};}
 /* ---------- 설정 ---------- */
-function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
+function openSet(msg){const k=keys();$("#k-pass").value=k.pass||"";$("#k-claude").value=k.claude||"";$("#k-openai").value=k.openai||"";$("#k-ai").value=k.ai||"gpt";$("#k-gh").value=k.gh||"";$("#setmsg").textContent=typeof msg==="string"?msg:"";const d=$("#setdlg");if(!d.open)d.showModal();}
 $("#setclose").onclick=()=>$("#setdlg").close();
-$("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();loadQT();sySync();if(!V)home();}};
+$("#setform").onsubmit=async e=>{e.preventDefault();setKeys({pass:$("#k-pass").value.trim(),claude:$("#k-claude").value.trim(),openai:$("#k-openai").value.trim(),ai:$("#k-ai").value,gh:$("#k-gh").value.trim()});cKey=null;if(!D){try{await boot();$("#setdlg").close();}catch(x){$("#setmsg").textContent="앱 암호가 맞지 않습니다.";}}else{$("#setdlg").close();loadQT();sySync();if(!V)home();}};
 $("#resetbtn").onclick=()=>{if(!confirm("회독 기록(진행·답·설명)을 지우고 처음부터 다시 할까요? 펜 필기와 푼 기록은 남습니다."))return;S={cur:0,phase:"idle",end:0,left:0,qStart:0,ans:{},done:{},exp:{},ovw:{},ink:S.ink||{},qk:S.qk||{},log:S.log||{},hl:S.hl||{},hs:S.hs||{},rk:S.rk||{},pgk:S.pgk||{},rd:Object.fromEntries(D?D.blocks.map((b,i)=>[i,Math.max(0,...roundsOf(i))+1]):[]),chat:{},pg:0,started:0,epoch:EPOCH,treset:1};save();$("#setdlg").close();home();};
 /* ---------- 기록 동기화 (bokseup-data) ---------- */
 const SY={busy:false,sha:null,t:null,note:""};
