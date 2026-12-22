@@ -22,7 +22,7 @@ h1{font-size:22px;margin:8px 0 2px}h2{font-size:17px;margin:18px 0 8px}.mut{colo
 .blk .no{flex:0 0 30px;height:30px;border-radius:15px;background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px;display:grid;place-items:center}
 .blk.done .no{background:var(--ok);color:#fff}.blk.cur .no{background:var(--ac);color:#fff}.blk .b{flex:1;min-width:0;font-size:14px}.blk .b small{display:block;color:var(--mut)}
 .blk .sc{font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap}
-.pg{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}.pgw{overflow:auto;border-radius:10px;border:1px solid var(--line)}.pgw.zoom .sheet{width:210%}.pgi{position:relative}.sheet{position:relative;container-type:inline-size;width:100%;background:#fff;border-radius:10px}.sheet .pgi{width:55%}.sheet.solo .pgi{width:100%;max-width:820px;margin:0 auto}.sheet .pg{border:0;border-radius:0}.scol{position:absolute;left:57%;top:0;width:42.3%}.sheet.solo .scol,.sheet.solo #sln{display:none}#sln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.snote{position:absolute;left:0;right:0;font-size:clamp(8.5px,1.42cqw,16px);line-height:1.5;border-left:.22em solid;padding:.25em .4em .25em .65em;word-break:keep-all;color:#1f2937}.snote p{margin:0 0 .3em}.snote .tg{display:inline-block;font-size:.8em;font-weight:700;color:#fff;border-radius:.3em;padding:0 .4em;margin-right:.4em;line-height:1.55}.snote.b{border-color:#1d4ed8}.snote.b .tg{background:#1d4ed8}.snote.b b{color:#1d4ed8}.snote.r{border-color:#d92d20}.snote.r .tg{background:#d92d20}.snote.r b{color:#c81e1e}.snote.g{border-color:#15803d}.snote.g .tg{background:#15803d}.snote.g b{color:#15803d}.snote.k{border-color:#667085}.snote.k .tg{background:#667085}#marks{position:absolute;inset:0;pointer-events:none}#marks i{position:absolute}#marks i.hl{background:rgba(250,220,40,.45);border-radius:3px;mix-blend-mode:multiply}#marks i.ul{border-bottom:2px solid #d92d20}#marks i.bx{border:2px solid #d92d20;border-radius:8px;transform:scale(1.08,1.5)}
+.pg{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}.pgw{overflow:auto;border-radius:10px;border:1px solid var(--line)}.pgw.zoom .sheet{width:210%}.pgi{position:relative}.sheet{position:relative;container-type:inline-size;width:100%;background:#fff;border-radius:10px}.sheet .pgi{width:55%}.sheet.solo .pgi{width:100%;max-width:820px;margin:0 auto}.sheet .pg{border:0;border-radius:0}.scol{position:absolute;left:57%;top:0;width:42.3%}.sheet.solo .scol,.sheet.solo #sln{display:none}#sln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.snote{position:absolute;left:0;right:0;font-size:clamp(8.5px,1.42cqw,16px);line-height:1.5;border-left:.22em solid;padding:.25em .4em .25em .65em;word-break:keep-all;color:#1f2937}.snote p{margin:0 0 .3em}.snote .tg{display:inline-block;font-size:.8em;font-weight:700;color:#fff;border-radius:.3em;padding:0 .4em;margin-right:.4em;line-height:1.55}.snote.b{border-color:#1d4ed8}.snote.b .tg{background:#1d4ed8}.snote.b b{color:#1d4ed8}.snote.r{border-color:#d92d20}.snote.r .tg{background:#d92d20}.snote.r b{color:#c81e1e}.snote.g{border-color:#15803d}.snote.g .tg{background:#15803d}.snote.g b{color:#15803d}.snote.k{border-color:#667085}.snote.k .tg{background:#667085}#marks,#etm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#etm path{fill:none;stroke:#2456c8;stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}#marks i{position:absolute}#marks i.hl{background:rgba(250,220,40,.45);border-radius:3px;mix-blend-mode:multiply}#marks i.ul{border-bottom:2px solid #d92d20}#marks i.bx{border:2px solid #d92d20;border-radius:8px;transform:scale(1.08,1.5)}
 #marks{pointer-events:none}#marks .dot{pointer-events:auto;position:absolute;transform:translate(0,-50%);min-width:18px;height:18px;border-radius:9px;font-size:11px;font-weight:700;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0 4px}
 .dot.b,.nt.b .no{background:#1d4ed8}.dot.r,.nt.r .no{background:#d92d20}.dot.g,.nt.g .no{background:#15803d}.dot.k,.nt.k .no{background:#667085}
 #ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -79,7 +79,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261223055615",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261223065013",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -236,12 +236,32 @@ async function paintMarks(){const lay=$("#marks");if(!lay||!V||V.kind!=="r")retu
   if(N){let h="";for(const m of N.m)h+=`<i class="${m[4]}" style="left:${m[0]/10}%;top:${m[1]/10}%;width:${m[2]/10}%;height:${m[3]/10}%"></i>`;lay.innerHTML=h;layNotes();return;}
   const ms=ovwParse(S.ovw[S.cur]).marks[p]||[];if(!ms.length){lay.innerHTML="";return;}const ws=await wordsOf(p);if(!V||V.p!==p)return;let h="";
   for(const ph of ms)for(const wi of findMark(ws,ph)){const w=ws[wi];h+=`<i class="hl" style="left:${(w[0]-2)/10}%;top:${(w[1]-1)/10}%;width:${(w[2]+4)/10}%;height:${(w[3]+3)/10}%"></i>`;}lay.innerHTML=h;}
+/* 의텐에도 있는 범위: 왼쪽 괄호. QT.em[쪽] = [위, 아래, 글자 왼쪽 끝](원본 천분율), QT.ep[쪽] = 원본의 줄 무늬.
+   앱의 쪽 그림은 여백과 문제 부분을 잘라 낸 것이라, 줄 무늬를 맞춰 자리를 찾는다. 못 맞추면 그리지 않는다. */
+const FIT={};
+const fitY=(p,y)=>{const t=FIT[p];return t?(y*1.521-t.o)/t.h*1000:y;};
+function fitPage(p,im){if(p in FIT)return FIT[p];const ref=QT&&QT.ep&&QT.ep[p];if(!ref||!im.naturalWidth)return null;
+  const W=900,H=Math.round(W*im.naturalHeight/im.naturalWidth),cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d",{willReadFrequently:true});c.drawImage(im,0,0,W,H);
+  const d=c.getImageData(0,0,W,H).data,ink=new Uint8Array(W*H),row=new Float32Array(H+1);for(let y=0,k=0;y<H;y++){let n=0;for(let x=0;x<W;x++,k++){const v=d[k*4]*.3+d[k*4+1]*.59+d[k*4+2]*.11<140?1:0;ink[k]=v;n+=v;}row[y+1]=row[y]+n/W;}
+  const R=[...ref].map(z=>parseInt(z,36)),N=R.length,at=y=>{y=Math.max(0,Math.min(H,y));const a=Math.floor(y);return row[a]+(a<H?(row[a+1]-row[a])*(y-a):0);};
+  const sc=(cw,best)=>{const L=H/W*cw/3,n=Math.floor(L),q=[];if(n<30||n>N+20)return best;for(let i=0;i<n;i++){const v=(at((i+1)*H/L)-at(i*H/L))*L/H*cw/1075;q.push(35*Math.sqrt(Math.min(1,v/.3)));}
+    for(let o=-10;o<=N-n+10;o++){let sx=0,sy=0,xx=0,yy=0,xy=0,m=0;for(let i=Math.max(0,-o);i<n&&i+o<N;i++){const a=q[i],b=R[i+o];sx+=a;sy+=b;xx+=a*a;yy+=b*b;xy+=a*b;m++;}
+      const r=(m*xy-sx*sy)/Math.sqrt((m*xx-sx*sx)*(m*yy-sy*sy)||1);if(m>n*.9&&r>best.r)best={r,cw,o:o*3,h:L*3};}return best;};
+  let b={r:0};for(let w=700;w<=1180;w+=6)b=sc(w,b);if(b.cw){const w0=b.cw;for(let w=w0-6;w<=w0+6;w++)b=sc(w,b);}
+  if(b.r<.75){FIT[p]=null;return null;}
+  /* 가로: 괄호마다 글자 왼쪽 끝을 재고, 원본과의 차이는 가운데값을 쓴다 */
+  const k=W/b.cw,left=(y0,y1)=>{const a=Math.max(0,Math.round(y0*H)),z=Math.min(H,Math.round(y1*H));for(let x=4;x<W*.4;x++){let n=0;for(let y=a;y<z;y++)n+=ink[y*W+x]+ink[y*W+x+1]+ink[y*W+x+2];if(n>=7)return x;}return null;};
+  FIT[p]=b;const df=[],E=QT.em[p]||[];for(const[i,[a,z,x]]of E.entries()){if(i&&x===E[0][2]&&(z-a)<40)continue;const m=left(fitY(p,a)/1000,fitY(p,z)/1000);if(m!=null)df.push(m-x*1.075*k);}df.sort((a,z)=>a-z);b.k=k/W*1000;b.dx=df.length?df[df.length>>1]/W*1000:0;return b;}
+function emDraw(){const g=$("#etm"),im=app.querySelector(".pgi img.pg");if(!g||!im||!V||V.kind!=="r")return;const p=V.p,was=p in FIT;if(!(QT&&QT.em&&QT.em[p])){g.innerHTML="";return;}if(!im.naturalWidth)return;
+  const t=fitPage(p,im);if(!t){g.innerHTML="";return;}
+  g.innerHTML=QT.em[p].map(([a,z,x])=>{a=fitY(p,a);z=fitY(p,z);x=x*1.075*t.k+t.dx;const l=Math.max(3,x-15*t.k),e=Math.min(l+9,Math.max(l+4,x-3)),k=Math.min(14,(z-a)*.4);return z<5||a>995?"":`<path d="M${e} ${a} Q${l} ${a+k*.25} ${l} ${a+k} L${l} ${z-k} Q${l} ${z-k*.25} ${e} ${z}"/>`;}).join("");
+  if(!was&&figsOf(p).length&&$("#scol")){$("#scol").innerHTML=scolHTML(p);layNotes();}}
 /* 옆 칸: 필기와 그림을 책 위치 순서로 */
 const figsOf=p=>QT&&QT.fig&&QT.fig[p]||[];
 const hasSide=p=>!!(D.notes&&D.notes[p]&&D.notes[p].n.length)||figsOf(p).length>0;
 const svgU=x=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(x);
 function scolHTML(p){const a=(D.notes&&D.notes[p]?D.notes[p].n:[]).map(n=>[n.y,`<div class="snote ${n.c}" data-x="${n.x}" data-y="${n.y}"><span class="tg">${esc(n.t)}</span>${n.h}</div>`]);
-  figsOf(p).forEach((f,i)=>a.push([f.y,`<figure class="snote fg" data-x="985" data-y="${f.y}" data-f="${i}"><figcaption>${esc(f.t)}</figcaption><img src="${svgU(f.s)}" alt="${esc(f.t)}" style="aspect-ratio:340/${f.h}"></figure>`]));
+  figsOf(p).forEach((f,i)=>a.push([fitY(p,f.y),`<figure class="snote fg" data-x="985" data-y="${Math.max(5,Math.min(960,fitY(p,f.y)))}" data-f="${i}"><figcaption>${esc(f.t)}</figcaption><img src="${svgU(f.s)}" alt="${esc(f.t)}" style="aspect-ratio:340/${f.h}"></figure>`]));
   return a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join("");}
 function figBig(p,i){const f=figsOf(p)[i];if(!f)return;const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="box figb"><b>${esc(f.t)}</b><img src="${svgU(f.s)}" alt="${esc(f.t)}" style="aspect-ratio:340/${f.h}"></div>`;o.onclick=()=>o.remove();document.body.appendChild(o);}
 document.addEventListener("click",e=>{const f=e.target.closest&&e.target.closest(".fg");if(f&&V&&V.kind==="r")figBig(V.p,Number(f.dataset.f));});
@@ -308,7 +328,7 @@ function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.fr
   const MID='<button class="fix" id="penbtn">필기</button><button class="fix" id="zoom">크게</button><button class="fix" id="askbtn">묻기</button>';
   let h=`<div class="bar"><button class="fix ghost" id="homebtn" aria-label="목록">☰</button><div class="t"><b>${bi+1}. ${esc(b.title)}</b><span>${isO?"먼저 읽는 개괄":`의지 ${p}쪽 · ${S.pg+1}/${b.pages.length}쪽`}${F?" · 필기본 보기":b.qs.length?` · 끝나면 문제 ${b.qs.length}개`:""}</span></div>${F?"":'<div class="clock" id="clock"></div>'}</div><main class="${isO?"":"rd"}">`;
   if(isO)h+=`<div class="card"><div class="mut">의지 ${b.pages[0]}${b.pages.length>1?"~"+b.pages[b.pages.length-1]:""}쪽을 읽기 전에 훑는 개괄입니다. 읽고 나서 교재로 넘어가세요.</div><div class="exp ovw" id="ovw">${S.ovw[bi]?ovwHTML(S.ovw[bi]):'<span class="mut">'+(aiProv(keys())?"개괄을 쓰는 중입니다.":esc(aiErr({code:"no_key"})))+"</span>"}</div></div>${askBox}`;
-  else h+=`${PT[b.pt]?`<div class="trend"><b>${PT[b.pt][0]}</b> ${PT[b.pt][1]}${D.star&&D.star[p]?` <span class="st">${starTxt(D.star[p])}</span>`:""}</div>`:""}<div class="pgw" id="pgw"><div class="sheet ${hasSide(p)?"":"solo"}" id="sheet"><div class="pgi"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"><div id="marks"></div><canvas id="ink"></canvas></div>
+  else h+=`${PT[b.pt]?`<div class="trend"><b>${PT[b.pt][0]}</b> ${PT[b.pt][1]}${D.star&&D.star[p]?` <span class="st">${starTxt(D.star[p])}</span>`:""}</div>`:""}<div class="pgw" id="pgw"><div class="sheet ${hasSide(p)?"":"solo"}" id="sheet"><div class="pgi"><img class="pg" data-k="r" data-n="${p}" alt="의지 ${p}쪽"><div id="marks"></div><svg id="etm" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg><canvas id="ink"></canvas></div>
   <div class="scol" id="scol">${scolHTML(p)}</div><svg id="sln"></svg></div></div>
   <div id="pentools" style="display:none">${penSw()}${hlSw()}<button class="fix" id="undo">되돌리기</button></div>
   <dialog id="askdlg"><div class="row"><b>이 쪽에서 묻기</b><button class="fix ghost" id="askclose">닫기</button></div>${askBox}</dialog>`;
@@ -316,7 +336,7 @@ function read(){stopTick();const b=B(),bi=S.cur;if(S.free){if(S.pg<0)S.pg=0;S.fr
   else h+=`</main><div class="foot"><button id="prev" ${S.pg?"":"disabled"}>이전</button>${isO?"":MID}<button class="fix" id="pause">${S.left?"▶ 계속":"⏸"}</button>${isO?'<button class="pri" id="next">교재 읽기</button>':S.pg<b.pages.length-1?'<button class="pri" id="next">다음</button>':`<button class="pri" id="toq">${b.qs.length?"문제":"마치기"}</button>`}</div>`;
   app.innerHTML=h;fillImgs();scrollTo(0,0);
   if(isO){if(!S.ovw[bi]&&aiProv(keys()))makeOvw(bi);$("#ovw").onclick=e=>{if(e.target.dataset.act==="retry"){e.currentTarget.innerHTML='<span class="mut">개괄을 쓰는 중입니다.</span>';makeOvw(bi);}};}
-  else{paintMarks();inkWire();penPaint();const im=app.querySelector("img.pg");im.addEventListener("load",()=>{inkDraw();layNotes();});inkDraw();layNotes();
+  else{paintMarks();emDraw();inkWire();penPaint();const im=app.querySelector("img.pg");im.addEventListener("load",()=>{emDraw();inkDraw();layNotes();});inkDraw();layNotes();
     $("#zoom").onclick=()=>{$("#pgw").classList.toggle("zoom");$("#zoom").textContent=$("#pgw").classList.contains("zoom")?"작게":"크게";layNotes();inkDraw();};$("#penbtn").onclick=()=>{pen=!pen;penPaint();};$("#undo").onclick=()=>{const a=S.ink[p];if(a&&a.length){a.pop();save();inkDraw();}};
     const su=()=>app.querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x.dataset.c===penColor));su();app.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{penColor=b.dataset.c;su();});
     let sx=0,sy=0;const pw=$("#pgw");pw.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
@@ -548,7 +568,7 @@ const qBox=(n,rv)=>`<div class="qb" data-qn="${n}" data-rv="${rv?1:""}">${qInner
 function origTap(e){const b=e.target.closest("button[data-orig]");if(!b)return false;const p=b.parentNode,im=p.querySelector("img");if(im)im.remove();else{b.insertAdjacentHTML("afterend",`<img data-k="q" data-n="${b.dataset.orig}" alt="의지 문제 ${b.dataset.orig} 원문">`);fillImgs();}b.textContent=im?"원문 사진":"원문 사진 닫기";return true;}
 async function loadQT(){try{QT=JSON.parse(localStorage.getItem(QT_LS)||"null");}catch(e){}
   if(!keys().gh)return;try{const r=await fetch("https://api.github.com/repos/"+GH_REPO+"/contents/yeb-questions.json?ref=main",{cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github.raw+json"}});if(!r.ok)return;
-    const had=!!(QT&&QT[1]&&QT[1].e&&QT[1].e.et),t=await r.text();QT=JSON.parse(t);try{localStorage.setItem(QT_LS,t);}catch(e){}if(D&&S.phase==="read"){prefetch(S.cur);const sc=$("#scol");if(sc&&V&&V.kind==="r"&&!sc.querySelector(".fg")&&figsOf(V.p).length){sc.innerHTML=scolHTML(V.p);$("#sheet").classList.remove("solo");layNotes();inkDraw();}}if(D&&S.phase==="quiz"&&penMode()&&document.querySelector(".pcol")&&!PQ.st&&canPg(S.cur,rdOf(S.cur)))quiz();
+    const had=!!(QT&&QT[1]&&QT[1].e&&QT[1].e.et),t=await r.text();QT=JSON.parse(t);try{localStorage.setItem(QT_LS,t);}catch(e){}if(D&&S.phase==="read"){emDraw();prefetch(S.cur);const sc=$("#scol");if(sc&&V&&V.kind==="r"&&!sc.querySelector(".fg")&&figsOf(V.p).length){sc.innerHTML=scolHTML(V.p);$("#sheet").classList.remove("solo");layNotes();inkDraw();}}if(D&&S.phase==="quiz"&&penMode()&&document.querySelector(".pcol")&&!PQ.st&&canPg(S.cur,rdOf(S.cur)))quiz();
     if(!had&&D){for(const b of document.querySelectorAll(".qb"))b.innerHTML=qInner(Number(b.dataset.qn),!!b.dataset.rv);fillImgs();if((S.phase==="review"||RV)&&$("#hlbar")&&scrollY<50)review(RV);}}catch(e){}}
 function quiz(){if(penMode()){quizPen();return;}stopTick();const b=B();V=null;
   let h=`<div class="bar"><div class="t"><b>${S.cur+1}. 문제 풀기 · ${b.qs.length}개</b><span id="left"></span></div><div class="clock" id="clock"></div></div><main><p class="mut">모르는 것도 일단 고르세요. 다시 읽고 싶으면 아래 「다시 읽기」를 누르면 됩니다.</p>`;
