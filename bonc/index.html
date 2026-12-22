@@ -249,7 +249,9 @@ Object.defineProperty(globalThis,"TOTAL",{get:()=>(SETS[(V&&V.n||1)-1]||SETS[0])
 const C="①②③④⑤", LS="bonc-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-fable-5-2",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
+const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-opus-5-6",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
+/* 예전 기본값(Fable)이 설정에 저장돼 있으면 한 번만 지워 Opus 기본값을 따르게 한다 */
+try{if(!localStorage.getItem("bokseup-opus-v1")){const k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}");if(k.model==="claude-fable-5-2"){delete k.model;localStorage.setItem(KEYS_LS,JSON.stringify(k));}localStorage.setItem("bokseup-opus-v1","1");}}catch(e){}
 const GPT={model:"gpt-6.2-sol",fast:"gpt-6-luna"};
 function aiProv(k){return k.ai==="claude"&&k.claude?"claude":k.openai?"gpt":"";}
 /* ---------- AI 비용 재기 ---------- */
@@ -258,7 +260,7 @@ const PRICE=[[/gpt-6[.\d]*-sol/,2,10,.1],[/gpt-6[.\d]*-luna/,.1,.5,.01],[/gpt-6[
 const priceOf=m=>PRICE.find(p=>p[0].test(m||""))||[0,8,40,.4];
 const usdOf=(m,i,o,c)=>{const p=priceOf(m);return((i-(c||0))*p[1]+(c||0)*p[3]+o*p[2])/1e6;};
 const won=x=>Math.round(x).toLocaleString("ko-KR")+"원";
-const aiModel=k=>aiProv(k)==="gpt"?(k.gpt||GPT.model):((k.model&&k.model!=="claude-sonnet-5-5")?k.model:"claude-fable-5-2");
+const aiModel=k=>aiProv(k)==="gpt"?(k.gpt||GPT.model):((k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model);
 function costGet(){let c={};try{c=JSON.parse(localStorage.getItem(COST_LS)||"{}")||{};}catch(e){}if(!c.dev)c.dev=Math.random().toString(36).slice(2,10);c.usd=c.usd||0;c.oth=c.oth||0;c.since=c.since||Date.now();return c;}
 const costSet=c=>{try{localStorage.setItem(COST_LS,JSON.stringify(c));}catch(e){}};
 const costWon=()=>{const c=costGet();return(c.usd+c.oth)*KRW;};
@@ -945,7 +947,7 @@ async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass")
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28));const arr=JSON.parse(new TextDecoder().decode(plain));
   Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=5))V={v:"home"};if(V.v==="rv")V.pick=0;render();}
-function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;costLine();$("#k-ai").onchange=async e=>{if(e.target.value!=="claude")return;const v=await aiAsk("Claude는 GPT보다 약 4배 비쌉니다","같은 해설에 쓰는 토큰 단가가 GPT-6.2 Sol의 4배입니다 (Claude Fable 5.2). Claude 크레딧이 충전돼 있어야 합니다.",[["gpt","GPT 그대로 쓰기 (추천)"],["claude","Claude로 바꾸기"]]);$("#k-ai").value=v==="claude"?"claude":"gpt";};$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
+function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;costLine();$("#k-ai").onchange=async e=>{if(e.target.value!=="claude")return;const v=await aiAsk("GPT보다 약 2배 비쌉니다 (Claude Opus 5.6)","토큰 단가가 GPT-6.2 Sol의 2배입니다. Claude 키와 크레딧이 있어야 하고, 없으면 GPT로 이어서 만듭니다.",[["gpt","GPT 그대로 쓰기 (추천)"],["claude","Claude로 바꾸기"]]);$("#k-ai").value=v==="claude"?"claude":"gpt";};$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
 function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh,ai:$("#k-ai").value,gpt:keys().gpt}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
@@ -962,7 +964,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"본초 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1223-045615";
+const APPVER="1223-051739";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
