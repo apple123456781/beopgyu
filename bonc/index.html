@@ -262,7 +262,7 @@ async function aiFetch(k,body,signal){
   const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
   let r;for(let t=0;t<2;t++){r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal,headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify(req)});
     if(r.ok)break;let er={};try{er=(await r.json()).error||{};}catch(e){}
-    if(er.code==="insufficient_quota"||er.type==="insufficient_quota"||r.status===402)return aiErrRes(402,er.message||"");
+    if(/insufficient_quota|credit_balance_exhausted/.test((er.code||"")+" "+(er.type||""))||r.status===402)return aiErrRes(402,er.message||"");
     if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
     return aiErrRes(r.status,er.message||"");}
   const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="";
@@ -916,7 +916,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"본초 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1223-040639";
+const APPVER="1223-040837";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});

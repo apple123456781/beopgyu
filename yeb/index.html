@@ -79,7 +79,7 @@ a{color:var(--ac)}
 </form></dialog>
 <script>
 "use strict";
-const APPVER="20261223040639",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20261223040837",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -96,7 +96,7 @@ async function aiFetch(k,body,signal){
   const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
   let r;for(let t=0;t<2;t++){r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal,headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify(req)});
     if(r.ok)break;let er={};try{er=(await r.json()).error||{};}catch(e){}
-    if(er.code==="insufficient_quota"||er.type==="insufficient_quota"||r.status===402)return aiErrRes(402,er.message||"");
+    if(/insufficient_quota|credit_balance_exhausted/.test((er.code||"")+" "+(er.type||""))||r.status===402)return aiErrRes(402,er.message||"");
     if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
     return aiErrRes(r.status,er.message||"");}
   const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="";
