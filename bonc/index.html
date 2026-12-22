@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <p class="muted small" style="margin:6px 0 0">키와 암호는 이 기기에만 저장됩니다. 해설·채점은 Claude가, 말 받아쓰기는 OpenAI가 맡습니다.</p>
 <label class="fld"><span class="small">앱 암호 (문제를 여는 암호)</span><input id="k-pass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <label class="fld"><span class="small">Claude API 키 (sk-ant-…)</span><input id="k-claude" type="password" autocomplete="off"></label>
-<label class="fld"><span class="small">OpenAI API 키 (sk-…) · 해설·말하기</span><input id="k-openai" type="password" autocomplete="off"></label> <label class="fld"><span class="small">해설 AI</span><select id="k-ai" style="width:100%;font:inherit;padding:10px;border-radius:10px"><option value="gpt">GPT (OpenAI 크레딧)</option><option value="claude">Claude (Claude 크레딧)</option></select></label>
+<label class="fld"><span class="small">OpenAI API 키 (sk-…) · 해설·말하기</span><input id="k-openai" type="password" autocomplete="off"></label> <label class="fld"><span class="small">해설 AI</span><select id="k-ai" style="width:100%;font:inherit;padding:10px;border-radius:10px"><option value="gpt">GPT (OpenAI 크레딧)</option><option value="claude">Claude (Claude 크레딧)</option></select><p id="costline" class="small mut muted" style="margin:8px 0 0"></p></label>
 <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">모델 이름 바꾸기</summary>
 <label class="fld"><span class="small">Claude 모델 (해설·채점·질문)</span><input id="k-model" autocomplete="off" autocapitalize="off"></label>
 <label class="fld"><span class="small">생각 깊이 (low · medium · high)</span><input id="k-effort" autocomplete="off" autocapitalize="off"></label>
@@ -251,26 +251,63 @@ const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEYS_LS="beopgyu-keys-v1", DEF={model:"claude-fable-5-2",effort:"medium",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const GPT={model:"gpt-6.2-sol",fast:"gpt-6-luna"};
-function aiProv(k){return k.ai==="claude"&&k.claude?"claude":k.openai?"gpt":k.claude?"claude":"";}
+function aiProv(k){return k.ai==="claude"?(k.claude?"claude":""):k.openai?"gpt":"";}
+/* ---------- AI 비용 재기 ---------- */
+const KRW=1400,COST_LS="bokseup-cost-v1",COST_STEP=20000,ASK_KRW=700;
+const PRICE=[[/gpt-6[.\d]*-sol/,2,10,.1],[/gpt-6[.\d]*-luna/,.1,.5,.01],[/gpt-6[.\d]*-terra/,1,5,.05],[/astra/,8,40,.4],[/haiku/,.1,.5,.01],[/sonnet/,2,10,.1],[/opus/,4,20,.2],[/fable/,8,40,.2]];
+const priceOf=m=>PRICE.find(p=>p[0].test(m||""))||[0,8,40,.4];
+const usdOf=(m,i,o,c)=>{const p=priceOf(m);return((i-(c||0))*p[1]+(c||0)*p[3]+o*p[2])/1e6;};
+const won=x=>Math.round(x).toLocaleString("ko-KR")+"원";
+const aiModel=k=>aiProv(k)==="gpt"?(k.gpt||GPT.model):((k.model&&k.model!=="claude-sonnet-5-5")?k.model:"claude-fable-5-2");
+function costGet(){let c={};try{c=JSON.parse(localStorage.getItem(COST_LS)||"{}")||{};}catch(e){}if(!c.dev)c.dev=Math.random().toString(36).slice(2,10);c.usd=c.usd||0;c.oth=c.oth||0;c.since=c.since||Date.now();return c;}
+const costSet=c=>{try{localStorage.setItem(COST_LS,JSON.stringify(c));}catch(e){}};
+const costWon=()=>{const c=costGet();return(c.usd+c.oth)*KRW;};
+let costT=0;
+function costAdd(usd){if(!(usd>0))return;const c=costGet();c.usd+=usd;costSet(c);costCheck();clearTimeout(costT);costT=setTimeout(costSync,20000);}
+function costCheck(){const c=costGet(),n=Math.floor(costWon()/COST_STEP);if(n<=(c.step||0))return;c.step=n;costSet(c);
+  aiAsk("AI 비용 "+won(n*COST_STEP)+"을 넘었습니다",`지금까지 약 ${won(costWon())}을 썼습니다. 앱이 토큰 수로 계산한 값이라 실제 청구액과 조금 다를 수 있습니다.`,[["ok","확인"]]);}
+async function costSync(){const k=keys();if(!k.gh)return;const base="https://api.github.com/repos/apple123456781/bokseup-data/contents/cost",h={Authorization:"Bearer "+k.gh,Accept:"application/vnd.github+json"};
+  try{const r=await fetch(base+"?ref=main&t="+Date.now(),{headers:h,cache:"no-store"});let list=[];if(r.ok)list=await r.json();else if(r.status!==404)return;
+    let oth=0,mine=null;const me=costGet();
+    for(const f of list){if(!/\.json$/.test(f.name))continue;const j=await(await fetch(base+"/"+f.name+"?ref=main&t="+Date.now(),{headers:h,cache:"no-store"})).json();const v=JSON.parse(atob(j.content.replace(/\s/g,"")));if(f.name===me.dev+".json")mine={sha:j.sha,usd:v.usd||0};else oth+=v.usd||0;}
+    const c=costGet();c.oth=oth;costSet(c);
+    if(c.usd>0&&(!mine||c.usd-mine.usd>.0005)){const b={message:"cost",branch:"main",content:btoa(JSON.stringify({usd:c.usd,since:c.since}))};if(mine)b.sha=mine.sha;await fetch(base+"/"+c.dev+".json",{method:"PUT",headers:h,body:JSON.stringify(b)});}
+    costCheck();}catch(e){}}
+setTimeout(costSync,6000);
+function costLine(){const e=document.querySelector("#costline");if(e)e.textContent=`지금까지 쓴 AI 비용 약 ${won(costWon())} (이 기능을 넣은 뒤부터, 토큰 수로 계산). 2만 원마다 알려 줍니다.`;}
+let aiAskP=Promise.resolve();
+function aiAsk(title,text,ch){const p=aiAskP.then(()=>new Promise(done=>{const d=document.createElement("dialog");d.className="aiask";d.style.cssText="max-width:340px;width:88vw;border:0;border-radius:16px;padding:20px;box-shadow:0 10px 40px #0005";
+  const h=document.createElement("b");h.textContent=title;const t=document.createElement("p");t.textContent=text;t.style.cssText="margin:10px 0 14px;line-height:1.55;font-size:15px;white-space:pre-line";d.append(h,t);let v=ch[ch.length-1][0];
+  ch.forEach(([id,l],i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=id;b.textContent=l;b.style.cssText="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;font:inherit;border:1px solid #8886;"+(i?"background:transparent;color:inherit":"background:#1d4ed8;color:#fff");b.onclick=()=>{v=id;d.close();};d.append(b);});
+  d.onclose=()=>{d.remove();done(v);};document.body.append(d);d.showModal();}));aiAskP=p.catch(()=>{});return p;}
+const reqTok=body=>{let i=0;for(const m of body.messages)if(typeof m.content==="string")i+=m.content.length*.9;else for(const p of m.content)i+=p.type==="image"?2000:p.text.length*.9;return i;};
+const estWon=(inTok,outTok)=>usdOf(aiModel(keys()),inTok,outTok)*KRW;
+/* 한 번 요청이 비싸면 보내기 전에 묻는다. */
+
 const aiErrRes=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{"content-type":"application/json"}});
 /* 두 회사 응답을 같은 모양으로 돌려준다. 잔액 부족은 402로 통일한다. */
 async function aiFetch(k,body,signal){
+  const inT=reqTok(body),mdl=aiProv(k)==="gpt"?((body.model===k.fast||/haiku/.test(body.model))?GPT.fast:(k.gpt||GPT.model)):body.model,one=usdOf(mdl,inT,2500)*KRW;
+  if(one>=500){const v=await aiAsk("비싼 요청입니다",`이 요청 하나에 약 ${won(one)}이 듭니다 (${mdl}).`,[["go","그래도 보내기"],["no","보내지 않기"]]);if(v!=="go")throw new DOMException("","AbortError");}
   if(aiProv(k)!=="gpt"){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"x-api-key":k.claude,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
-    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}return aiErrRes(/credit balance/i.test(m)?402:r.status,m);}return r;}
+    if(r.status===400||r.status===402){let m="";try{m=(await r.json()).error.message;}catch(e){}return aiErrRes(/credit balance/i.test(m)?402:r.status,m);}
+    if(!r.ok||!r.body)return r;const[a,b]=r.body.tee();(async()=>{const rd=b.getReader(),td=new TextDecoder();let buf="",i=0,c=0,o=0,n=0;const read=l=>{if(!l.startsWith("data:"))return;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){return;}const u=(ev.message&&ev.message.usage)||ev.usage;if(u){if(u.input_tokens!=null)i=u.input_tokens+(u.cache_creation_input_tokens||0);if(u.cache_read_input_tokens)c=u.cache_read_input_tokens;if(u.output_tokens!=null)o=u.output_tokens;}if(ev.delta&&ev.delta.text)n+=ev.delta.text.length;};
+      try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let x;while((x=buf.indexOf("\n"))>=0){read(buf.slice(0,x).trim());buf=buf.slice(x+1);}}}catch(e){}costAdd(usdOf(mdl,(i||inT)+c,Math.max(o,n*.9),c));})();
+    return new Response(a,{status:200});}
   const quick=body.model===k.fast||/haiku/.test(body.model),eff=quick?"low":((body.output_config||{}).effort||"medium");
   const messages=body.messages.map(m=>({role:m.role,content:typeof m.content==="string"?m.content:m.content.map(p=>p.type==="image"?{type:"image_url",image_url:{url:"data:"+p.source.media_type+";base64,"+p.source.data,detail:"high"}}:{type:"text",text:p.text})}));
-  const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
+  const req={model:quick?GPT.fast:(k.gpt||GPT.model),messages,stream:true,stream_options:{include_usage:true},max_completion_tokens:body.max_tokens+8000,reasoning_effort:/^(low|medium|high)$/.test(eff)?eff:"medium"};
   let r;for(let t=0;t<2;t++){r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal,headers:{Authorization:"Bearer "+k.openai,"content-type":"application/json"},body:JSON.stringify(req)});
     if(r.ok)break;let er={};try{er=(await r.json()).error||{};}catch(e){}
     if(/insufficient_quota|credit_balance_exhausted/.test((er.code||"")+" "+(er.type||""))||r.status===402)return aiErrRes(402,er.message||"");
     if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
     return aiErrRes(r.status,er.message||"");}
-  const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="";
-  return new Response(new ReadableStream({async pull(c){for(;;){const{done,value}=await rd.read();if(done){c.close();return;}buf+=td.decode(value,{stream:true});let i,out="";
+  const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="",use=null,outN=0,paid=false;const pay=()=>{if(paid)return;paid=true;if(use)costAdd(usdOf(req.model,use.prompt_tokens||0,use.completion_tokens||0,(use.prompt_tokens_details||{}).cached_tokens||0));else costAdd(usdOf(req.model,inT,outN*.9+1000));};
+  return new Response(new ReadableStream({async pull(c){for(;;){let done,value;try{({done,value}=await rd.read());}catch(e){pay();throw e;}if(done){pay();c.close();return;}buf+=td.decode(value,{stream:true});let i,out="";
     while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l.startsWith("data:")||l.includes("[DONE]"))continue;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){continue;}
       if(ev.error){out+="data: "+JSON.stringify({type:"error",error:{message:ev.error.message}})+"\n\n";continue;}
-      const x=ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content;if(x)out+="data: "+JSON.stringify({type:"content_block_delta",delta:{type:"text_delta",text:x}})+"\n\n";}
-    if(out){c.enqueue(te.encode(out));return;}}},cancel(x){return rd.cancel(x);}}),{status:200});}
+      if(ev.usage)use=ev.usage;const x=ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content;if(x)outN+=x.length;if(x)out+="data: "+JSON.stringify({type:"content_block_delta",delta:{type:"text_delta",text:x}})+"\n\n";}
+    if(out){c.enqueue(te.encode(out));return;}}},cancel(x){pay();return rd.cancel(x);}}),{status:200});}
 const noCredit=()=>(aiProv(keys())==="gpt"?"OpenAI":"Claude")+" API 잔액이 부족합니다. 크레딧을 충전하거나 설정에서 해설 AI를 바꿔 주세요.";
 function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt,gh:k.gh||"",ai:k.ai||"gpt",gpt:k.gpt||""};}
 function mkSample(){if(!aiProv(keys()))return null;
@@ -294,7 +331,7 @@ function mkSample(){if(!aiProv(keys()))return null;
     for(const x of tries){try{return JSON.parse(x);}catch(e){}}throw{code:"invalid_json",text:t};};
   f.limits=async()=>({images:{maxCount:10}});return f;}
 async function stt(blob,type){const k=keys(),ext=/mp4|m4a|aac/.test(type)?"mp4":/ogg/.test(type)?"ogg":/wav/.test(type)?"wav":"webm";
-  const call=async(model,lang)=>{const fd=new FormData();fd.append("file",blob,"speech."+ext);fd.append("model",model);if(lang)fd.append("language","ko");
+  const call=async(model,lang)=>{const fd=new FormData();costAdd(blob.size/6000/60*.0045);fd.append("file",blob,"speech."+ext);fd.append("model",model);if(lang)fd.append("language","ko");
     const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+k.openai},body:fd});if(!r.ok){const e=new Error("stt");e.status=r.status;throw e;}return((await r.json()).text||"").trim();};
   try{return await call(k.stt,k.stt==="whisper-1");}catch(e){if((e.status===400||e.status===404)&&k.stt!=="whisper-1")return await call("whisper-1",true);throw e;}}
 function mkDict(){if(!navigator.mediaDevices||!window.MediaRecorder)return null;let rec=null,chunks=[],stream=null,cbF=()=>{},cbS=()=>{};
@@ -708,9 +745,14 @@ const TUTOR=`당신은 한의사 국가고시 본초학 과외 선생님입니�
 외울 것: (바로 외우고 넘어갈 한 줄. 잘 아는 문제면 "없음")`;
 function parseTut(t){const out={};const parts=String(t).split(/^###\s*(\d+)\s*$/m);for(let k=1;k<parts.length;k+=2){const id=Number(parts[k]),b=parts[k+1]||"";const g=re=>{const m=b.match(re);return m?m[1].trim():"";};
   const h=g(/들은 말\s*:\s*([\s\S]*?)(?=\n\s*코멘트\s*:|$)/),c=g(/코멘트\s*:\s*([\s\S]*?)(?=\n\s*외울 것\s*:|$)/),m=g(/외울 것\s*:\s*([\s\S]*)$/);if(c)out[id]={h:h.slice(0,400),c:c.slice(0,900),m:(m==="없음"?"":m).slice(0,300)};}return out;}
-const tutRun={};
+const tutMode={},tutRun={};
 function tutorAll(n){return tutRun[n]||(tutRun[n]=(async()=>{await Promise.race([Promise.allSettled(talk.pend),sleep(25000)]);const a=S.attempts[n];if(!a||!sample||sampleOff)return;a.tut=a.tut||{};
-  const todo=setIds(n).filter(id=>needTut(a,id)&&!a.tut[id]);if(!todo.length)return;const msg=$("#tutmsg");if(msg)msg.textContent=`선생님이 ${todo.length}문제를 보고 있습니다…`;
+  const todo=setIds(n).filter(id=>needTut(a,id)&&!a.tut[id]);if(!todo.length)return;
+  {const per=[1100,1300],est=c=>estWon(c*per[0],c*per[1]),hard=todo.filter(id=>{const st=stat(a,id);return!st.right||st.cf.length||(a.dk&&a.dk[id]);});
+    if(!tutMode[n]&&est(todo.length)>=ASK_KRW){const ch=[["all",`${todo.length}문제 전부 (약 ${won(est(todo.length))})`]];if(hard.length&&hard.length<todo.length)ch.push(["hard",`틀림·헷갈림만 ${hard.length}문제 (약 ${won(est(hard.length))})`]);ch.push(["one","여는 문제만 하나씩"]);
+      tutMode[n]=await aiAsk("코멘트를 어디까지 만들까요?","한꺼번에 만들면 비용이 드는 작업입니다. 나중에 문제를 열면 그 문제만 따로 만들 수도 있습니다.",ch);}
+    if(tutMode[n]==="hard"||tutMode[n]==="one"){const now=(V.v==="study"&&curStudy)?curStudy.id:0,keep=todo.filter(id=>id===now||(tutMode[n]==="hard"&&hard.includes(id)));todo.splice(0,todo.length,...keep);if(!todo.length)return;}}
+  const msg=$("#tutmsg");if(msg)msg.textContent=`선생님이 ${todo.length}문제를 보고 있습니다…`;
   const groups=[];for(let k=0;k<todo.length;k+=12)groups.push(todo.slice(k,k+12));let done=0;
   const runOne=async g=>{try{const r=await sample(TUTOR+"\n\n"+g.map(id=>qBrief(a,id)).join("\n\n"),{cache:false});const got=parseTut(r.text);for(const id of g)if(got[id]){a.tut[id]=got[id];const ch=chatOf(id);ch.talk=(got[id].h&&got[id].h!=="없음"?"들은 말: "+got[id].h+"\n":"")+"코멘트: "+got[id].c+(got[id].m?"\n외울 것: "+got[id].m:"");saveChat(id);}
     saveAttempt(n);done+=g.length;const e=$("#tutmsg");if(e)e.textContent=`선생님 코멘트 ${done}/${todo.length}`;paintTutor();}catch(e){const m=aiMsg(e);const x=$("#tutmsg");if(x&&m)x.textContent=m;}};
@@ -899,7 +941,7 @@ async function loadQ(){const pass=keys().pass;if(!pass)throw new Error("nopass")
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:buf.slice(0,16),iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28));const arr=JSON.parse(new TextDecoder().decode(plain));
   Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=5))V={v:"home"};if(V.v==="rv")V.pick=0;render();}
-function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
+function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;costLine();$("#k-ai").onchange=async e=>{if(e.target.value!=="claude")return;const v=await aiAsk("Claude는 GPT보다 약 4배 비쌉니다","같은 해설에 쓰는 토큰 단가가 GPT-6.2 Sol의 4배입니다 (Claude Fable 5.2). Claude 크레딧이 충전돼 있어야 합니다.",[["gpt","GPT 그대로 쓰기 (추천)"],["claude","Claude로 바꾸기"]]);$("#k-ai").value=v==="claude"?"claude":"gpt";};$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
 function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh,ai:$("#k-ai").value,gpt:keys().gpt}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
 $("#apiform").onsubmit=async e=>{e.preventDefault();readApi();try{await loadQ();$("#apidlg").close();}catch(x){$("#apimsg").textContent=keys().pass?"앱 암호가 맞지 않습니다.":"앱 암호를 넣어 주세요.";}};
@@ -916,7 +958,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"본초 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1223-040837";
+const APPVER="1223-041509";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
