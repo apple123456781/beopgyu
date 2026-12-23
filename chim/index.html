@@ -243,8 +243,8 @@ textarea.dump{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 
 <script>
 "use strict";
-const SETS=[[213,251,58,94,259,10,216,200,230,107,100,246,105,271,212,30,51,48,106,221,190,146,185,12,205,228,62,172,199,244,232,142,195,269,240,206,99,32,128,83,31,56,14,193,89,41],[256,120,98,173,260,57,61,59,75,129,160,74,187,116,149,33,7,274,255,49,70,179,144,254,163,108,131,169,36,78,45,2,134,227,147,55,176,38,28,189,11,171,276,39,159,21],[177,186,155,248,114,166,67,52,140,219,152,141,139,122,178,112,17,157,148,110,145,257,162,34,233,35,119,133,47,124,262,161,151,65,156,136,80,40,113,68,258,53,117,174,137,24],[175,192,46,16,66,184,158,77,118,270,64,135,73,13,150,272,253,15,180,125,121,127,60,9,123,130,153,143,109,76,37,275,261,132,50,71,63,182,111,247,23,170,72,126,115,79],[54,95,239,42,91,243,104,97,4,27,198,102,202,241,19,222,5,264,197,265,86,203,211,273,191,249,242,236,82,26,250,8,214,138,69,266,20,209,234,101,96,18,6,164,218,165],[268,22,84,237,43,210,93,215,220,207,168,231,267,88,245,167,194,92,44,252,204,208,3,196,226,224,238,188,225,25,217,154,229,201,87,235,1,90,183,85,29,81,263,223,103,181]];
-const NS=SETS.length, SETNOTE=["국시·졸시 연계 위주", "★★ 핵심 1", "★★ 핵심 2", "★★ 핵심 3", "★·의텐", "나머지"], QIMG=n=>"imgs/q"+String(n).padStart(3,"0")+".jpg";
+const SETS=[[185,205,10,244,100,259,232,131,179,269,213,58,83,12,221,99,30,228,142,195,251,271,105,106,190,41,31,89,193,108,51,107,149,172,129,206,116,128,14,146,32,56,21,48,246,62],[70,144,7,113,262,219,173,147,274,45,120,36,134,74,2,216,98,171,248,139,38,28,117,94,49,55,59,230,163,17,39,11,61,187,189,78,254,169,200,227,160,159,209,212,240,260],[270,67,233,256,47,157,16,276,141,35,203,40,13,119,243,151,114,24,211,247,156,80,178,234,261,176,68,166,186,222,214,199,57,52,75,112,9,145,15,53,174,65,33,122,255,34],[198,177,275,239,8,50,148,110,133,63,265,137,152,37,71,161,224,218,236,124,18,79,4,257,170,23,184,225,162,60,192,76,258,242,73,155,77,204,136,66,140,19,202,64,72,264],[101,27,115,272,104,130,191,109,215,97,118,111,210,263,5,231,266,220,241,82,95,208,180,46,69,121,253,175,150,158,125,197,91,6,86,245,127,26,126,96,102,54,226,20,182,249],[92,223,235,207,90,229,267,29,132,273,181,81,84,217,154,167,123,164,153,250,3,42,44,103,25,43,201,165,1,88,143,87,237,252,238,268,138,135,93,196,85,194,22,168,188,183]];
+const NS=SETS.length, SETNOTE=["전 단원 · 국시·졸시 연계 위주", "전 단원 · 중요", "전 단원 · 중요", "전 단원", "전 단원", "전 단원 · 마무리"], QIMG=n=>"imgs/q"+String(n).padStart(3,"0")+".jpg";
 Object.defineProperty(globalThis,"TOTAL",{get:()=>(SETS[(V&&V.n||1)-1]||SETS[0]).length});
 const C="①②③④⑤", LS="chim-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
@@ -389,7 +389,7 @@ async function initDb(){
 /* ---------- 공통 ---------- */
 const qimg=q=>q&&(q.img||q.img2)?`<div class="qimgs">${q.img?`<img class="qimg" data-qimg="${q.id}" alt="문제 사진, 교재">`:""}${q.vid?`<a class="vid" href="${esc(q.vid)}" target="_blank" rel="noopener">영상 보기</a>`:""}${q.img2?`<img class="qimg" data-qimg="${q.id+1000}" alt="문제 사진, 의련플러스">`:""}</div>`:"";
 const ghRaw=p=>fetch("https://api.github.com/repos/apple123456781/bokseup-data/contents/"+p+"?ref=main&t="+Date.now(),{cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github.raw+json"}});
-async function ghBlob(p,type){const ck="chim-files-v1";let c=null;try{c=await caches.open(ck);const h=await c.match("f/"+p);if(h)return new Blob([await h.arrayBuffer()],{type});}catch(e){}if(!keys().gh)throw new Error("nogh");const r=await ghRaw(p);if(!r.ok)throw new Error("http"+r.status);const b=new Blob([await r.arrayBuffer()],{type});try{if(c)await c.put("f/"+p,new Response(b));}catch(e){}return b;}
+async function ghBlob(p,type){const ck="chim-files-v2";let c=null;try{c=await caches.open(ck);const h=await c.match("f/"+p);if(h)return new Blob([await h.arrayBuffer()],{type});}catch(e){}if(!keys().gh)throw new Error("nogh");const r=await ghRaw(p);if(!r.ok)throw new Error("http"+r.status);const b=new Blob([await r.arrayBuffer()],{type});try{if(c)await c.put("f/"+p,new Response(b));}catch(e){}return b;}
 async function qimgUrl(n){return URL.createObjectURL(await ghBlob("chim-imgs/q"+String(n).padStart(3,"0")+".jpg","image/jpeg"));}
 function fillQImgs(){for(const im of document.querySelectorAll("img[data-qimg]:not([src])")){const n=Number(im.dataset.qimg);qimgUrl(n).then(u=>{im.src=u;}).catch(()=>{im.alt="사진을 불러오지 못했습니다";});}}
 const setIds=n=>SETS[n-1]||[];
@@ -947,7 +947,7 @@ $("#syncbtn").onclick=()=>{$("#k-gh").value=keys().gh;sySet(keys().gh?SY.msg:"�
 $("#syncsave").onclick=async()=>{const k=keys();k.gh=$("#k-gh").value.trim();localStorage.setItem(KEYS_LS,JSON.stringify(k));if(!k.gh){sySet("토큰을 지웠습니다. 이 기기는 동기화하지 않습니다.");return;}sySet("동기화하는 중입니다.");await sySync();};
 document.addEventListener("click",e=>{if(e.target.closest("#wipeyes"))setTimeout(()=>{try{localStorage.setItem(LS+"-rev",Date.now());}catch(x){}sySync();},100);});
 lsLoad();
-async function loadQ(){const QK="chim-q-v1";let arr=null;let c=null;try{c=await caches.open("chim-files-v1");}catch(e){}
+async function loadQ(){const QK="chim-q-v1";let arr=null;let c=null;try{c=await caches.open("chim-files-v2");}catch(e){}
   if(keys().gh){try{const r=await ghRaw("chim-questions.json");if(r.ok){const t=await r.text();arr=JSON.parse(t);try{if(c)await c.put(QK,new Response(t));}catch(e){}}}catch(e){}}
   if(!arr&&c){try{const h=await c.match(QK);if(h)arr=JSON.parse(await h.text());}catch(e){}}
   if(!arr)throw new Error(keys().gh?"nofetch":"nogh");
@@ -969,7 +969,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"침구 복습 시험",url:$(
 loadQ().catch(e=>{$("#app").innerHTML=keys().gh?`<p class="card">침구 문제를 받지 못했습니다. 인터넷에 연결된 상태에서 다시 열어 주세요.</p>`:`<p class="card">침구 문제는 기록 동기화가 켜진 기기에서 열립니다. 법규나 본초 앱에서 기록 동기화를 먼저 켠 뒤 다시 열어 주세요.</p>`;});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1224-050702";
+const APPVER="1224-065501";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
