@@ -243,7 +243,7 @@ textarea.dump{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 
 <script>
 "use strict";
-const SETS=[[113,171,8,102,46,146,203,174,39,40,27,126,79,65,123,154,141,98,45,132,105,173,30,133,134,111,76,74,193,179,17,68,34,7,191,186,62,1,80,166,161,97,53,35,197,58,81,152,135,194,108,199],[202,195,167,61,4,33,69,87,147,94,156,184,3,84,63,180,56,16,109,127,165,12,140,96,90,168,72,144,52,159,192,64,107,201,51,104,196,78,148,55,103,160,50,138,139,28,128,9,176,60,93,149],[151,122,29,37,155,124,164,99,83,187,112,150,42,86,204,88,117,43,198,89,19,137,163,110,189,169,153,10,115,75,177,47,48,200,206,38,170,32,44,100,2,57,24,114,190,21,143,36,145,158,31],[116,13,22,82,14,172,67,125,95,181,129,54,157,18,118,183,15,131,41,73,25,121,66,20,178,136,92,119,188,70,6,101,120,5,85,142,77,185,91,71,205,49,11,106,26,175,23,182,59,130,162]];
+const SETS=[[81,105,111,76,98,80,62,53,45,35,40,108,34,1,79,58,68,39,74,65,97,126,30,113,171,8,102,46,146,203,174,27,123,154,141,132,173,133,134,193,179,17,7,191,186,166,161,197,152,135,194,199],[202,195,167,61,4,33,69,87,147,94,156,184,3,84,63,180,56,16,109,127,165,12,140,96,90,168,72,144,52,159,192,64,107,201,51,104,196,78,148,55,103,160,50,138,139,28,128,9,176,60,93,149],[151,122,29,37,155,124,164,99,83,187,112,150,42,86,204,88,117,43,198,89,19,137,163,110,189,169,153,10,115,75,177,47,48,200,206,38,170,32,44,100,2,57,24,114,190,21,143,36,145,158,31],[116,13,22,82,14,172,67,125,95,181,129,54,157,18,118,183,15,131,41,73,25,121,66,20,178,136,92,119,188,70,6,101,120,5,85,142,77,185,91,71,205,49,11,106,26,175,23,182,59,130,162]];
 const NS=SETS.length, SETNOTE=["전 단원 · 핵심 위주", "전 단원 · 중요", "전 단원", "나머지"], QIMG=n=>"imgs/q"+String(n).padStart(3,"0")+".jpg";
 Object.defineProperty(globalThis,"TOTAL",{get:()=>(SETS[(V&&V.n||1)-1]||SETS[0]).length});
 const C="①②③④⑤", LS="buin-review-v1";
@@ -389,7 +389,7 @@ async function initDb(){
 /* ---------- 공통 ---------- */
 const qimg=q=>q&&(q.img||q.img2)?`<div class="qimgs">${q.img?`<img class="qimg" data-qimg="${q.id}" alt="문제 사진, 교재">`:""}${q.img2?`<img class="qimg" data-qimg="${q.id+1000}" alt="문제 사진, 의련플러스">`:""}</div>`:"";
 const ghRaw=p=>fetch("https://api.github.com/repos/apple123456781/bokseup-data/contents/"+p+"?ref=main&t="+Date.now(),{cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github.raw+json"}});
-async function ghBlob(p,type){const ck="buin-files-v2";let c=null;try{c=await caches.open(ck);const h=await c.match("f/"+p);if(h)return new Blob([await h.arrayBuffer()],{type});}catch(e){}if(!keys().gh)throw new Error("nogh");const r=await ghRaw(p);if(!r.ok)throw new Error("http"+r.status);const b=new Blob([await r.arrayBuffer()],{type});try{if(c)await c.put("f/"+p,new Response(b));}catch(e){}return b;}
+async function ghBlob(p,type){const ck="buin-files-v3";let c=null;try{c=await caches.open(ck);const h=await c.match("f/"+p);if(h)return new Blob([await h.arrayBuffer()],{type});}catch(e){}if(!keys().gh)throw new Error("nogh");const r=await ghRaw(p);if(!r.ok)throw new Error("http"+r.status);const b=new Blob([await r.arrayBuffer()],{type});try{if(c)await c.put("f/"+p,new Response(b));}catch(e){}return b;}
 async function qimgUrl(n){return URL.createObjectURL(await ghBlob("buin-imgs/q"+String(n).padStart(3,"0")+".jpg","image/jpeg"));}
 function fillQImgs(){for(const im of document.querySelectorAll("img[data-qimg]:not([src])")){const n=Number(im.dataset.qimg);qimgUrl(n).then(u=>{im.src=u;}).catch(()=>{im.alt="사진을 불러오지 못했습니다";});}}
 const setIds=n=>SETS[n-1]||[];
@@ -944,7 +944,7 @@ $("#syncbtn").onclick=()=>{$("#k-gh").value=keys().gh;sySet(keys().gh?SY.msg:"�
 $("#syncsave").onclick=async()=>{const k=keys();k.gh=$("#k-gh").value.trim();localStorage.setItem(KEYS_LS,JSON.stringify(k));if(!k.gh){sySet("토큰을 지웠습니다. 이 기기는 동기화하지 않습니다.");return;}sySet("동기화하는 중입니다.");await sySync();};
 document.addEventListener("click",e=>{if(e.target.closest("#wipeyes"))setTimeout(()=>{try{localStorage.setItem(LS+"-rev",Date.now());}catch(x){}sySync();},100);});
 lsLoad();
-async function loadQ(){const QK="buin-q-v1";let arr=null;let c=null;try{c=await caches.open("buin-files-v2");}catch(e){}
+async function loadQ(){const QK="buin-q-v1";let arr=null;let c=null;try{c=await caches.open("buin-files-v3");}catch(e){}
   if(keys().gh){try{const r=await ghRaw("buin-questions.json");if(r.ok){const t=await r.text();arr=JSON.parse(t);try{if(c)await c.put(QK,new Response(t));}catch(e){}}}catch(e){}}
   if(!arr&&c){try{const h=await c.match(QK);if(h)arr=JSON.parse(await h.text());}catch(e){}}
   if(!arr)throw new Error(keys().gh?"nofetch":"nogh");
@@ -966,7 +966,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"부인과 복습 시험",url
 loadQ().catch(e=>{$("#app").innerHTML=keys().gh?`<p class="card">부인과 문제를 받지 못했습니다. 인터넷에 연결된 상태에서 다시 열어 주세요.</p>`:`<p class="card">부인과 문제는 기록 동기화가 켜진 기기에서 열립니다. 법규나 본초 앱에서 기록 동기화를 먼저 켠 뒤 다시 열어 주세요.</p>`;});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1225-012521";
+const APPVER="1225-012814";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
