@@ -130,6 +130,7 @@ h2.sec{font-size:17px;color:var(--ink);font-weight:700;margin-bottom:10px}
 .opt.pick:hover{border-color:var(--accent)}
 .dz{margin-top:12px;padding:12px 14px;border:1px solid #ddd6f7;border-radius:14px;background:#fbfaff}.dzh{font-size:18px;font-weight:800;line-height:1.45;margin-bottom:8px}.dzh i{font-style:normal;color:#aaa}.dzh mark{background:#e6dcff;color:inherit;border-radius:5px;padding:0 5px}.dzr>div{padding:6px 8px;border-top:1px solid #eeeaf9;font-size:16px;line-height:1.5}.dzr>div.on{background:#efe8ff;border-radius:8px}.dzr small{color:#777;font-size:12.5px}.dzr sup{font-size:10px;color:#a26a00;margin-left:2px}.dz p{margin:6px 0 0}.dzu{margin-top:10px;padding-top:8px;border-top:2px solid #ddd6f7}.dzu h4{margin:0 0 4px;font-size:14px}.dzu>div{padding:5px 0;line-height:1.5;font-size:15px}.dzn{display:block;font-weight:800}.pl{display:inline-block;margin:2px 10px 0 0}.pl small{color:#777;font-size:12px}
 .rx1{background:rgba(128,128,128,.33);border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.rx1 mark.hlm{background-image:linear-gradient(rgba(128,128,128,.33),rgba(128,128,128,.33))!important}.tbox .rx1{background:none}.tbox .tans .rx1,.tbox.tdone .rx1{background:rgba(128,128,128,.33)}.rx1lg{margin:8px 0 0;font-size:12.5px;color:#666}
+.dq::after{content:"＋ " attr(data-dq);display:inline-block;margin-left:6px;padding:1px 7px;border:1px dashed #8a7bc8;border-radius:999px;background:#fff;color:#5b4a9e;font-size:12px;font-weight:600;line-height:1.5;vertical-align:2px}
 .key{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:15px}
 .key b{color:var(--accent)}
 .extra{margin-top:8px;font-size:15px}
@@ -557,9 +558,11 @@ const rxT=t=>{const h=esc(t);return RX1?h.replace(RX1,'$1<span class="rx1">$2</s
 async function rxLoad(){if(!keys().gh)return;try{const r=await ghRaw("buin-rx1.json");if(!r.ok)return;const a=(await r.json()).names;rxSet(a);localStorage.setItem(LS+"-rx1",JSON.stringify(a));}catch(e){}}
 /* 병 → 변증·처방 표, 모르는 처방 자리 (치방 문제) */
 const dkOf=q=>Object.values(S.attempts).some(a=>a&&a.dk&&a.dk[q.id]);
-const plHTML=L=>L.map(e=>`<span class="pl"><b>${rxT(e[0])}</b> ${rxT(e[1])}${e[2]?`<small> (${rxT(e[2])})</small>`:""}</span>`).join("");
+/* 치방이 같은 병 표시(의텐 p.289 Tip: 산후설사는 임신설사(p.286)의 치방 동일). 덧붙인 표시라 글자(형광펜 위치)에 섞이지 않게 CSS로만 그림 */
+const SAMEDZ={"산후설사":"임신설사와 치방 동일","임신설사":"산후설사와 치방 동일"},dqHTML=(d,pg)=>SAMEDZ[d]?`<span class="dq" data-dq="${SAMEDZ[d]}${pg?" · 의텐 p.289 Tip":""}"></span>`:"";
+const plHTML=L=>{const f=L.findIndex(e=>SAMEDZ[e[0]]);return L.map((e,i)=>`<span class="pl"><b>${rxT(e[0])}</b> ${rxT(e[1])}${e[2]?`<small> (${rxT(e[2])})</small>`:""}${i===f?dqHTML(e[0]):""}</span>`).join("");};
 function dzHTML(q,my,cf){const z=q.dz;if(!z)return"";const hit=z.rows[z.h[0]],an=q.opts[q.ans-1].replace(/\(.*/,""),tag=z.p&&z.rows.some(r=>r[1].some(x=>x[1]));
-  let h=`<div class="dz"><div class="dzh">${esc(z.d)} <i>·</i> <mark>${esc(hit[0])}</mark> → ${rxT(an)}</div><div class="dzr">${z.rows.map((r,i)=>`<div class="${z.h.includes(i)?"on":""}"><b>${esc(r[0])}</b> ${r[1].map(x=>rxT(x[0])+(x[1]?"<sup>의지</sup>":"")).join(", ")} <small>(${rxT(r[2])})</small></div>`).join("")}</div><p class="small muted">${z.p?`의텐 p.${z.p}${z.jp?" · 의지 p."+z.jp:""}`:`의텐에 이 병 변증표 없음 · 의지 p.${z.jp}`}${tag?" · 작게 ‘의지’가 붙은 처방은 의지에만 있음":""}</p>`;
+  let h=`<div class="dz"><div class="dzh">${esc(z.d)}${dqHTML(z.d,1)} <i>·</i> <mark>${esc(hit[0])}</mark> → ${rxT(an)}</div><div class="dzr">${z.rows.map((r,i)=>`<div class="${z.h.includes(i)?"on":""}"><b>${esc(r[0])}</b> ${r[1].map(x=>rxT(x[0])+(x[1]?"<sup>의지</sup>":"")).join(", ")} <small>(${rxT(r[2])})</small></div>`).join("")}</div><p class="small muted">${z.p?`의텐 p.${z.p}${z.jp?" · 의지 p."+z.jp:""}`:`의텐에 이 병 변증표 없음 · 의지 p.${z.jp}`}${tag?" · 작게 ‘의지’가 붙은 처방은 의지에만 있음":""}</p>`;
   const all=dkOf(q),ks=q.opts.map((_,i)=>i+1).filter(k=>all||cf.includes(k)||(k===my&&k!==q.ans));
   if(ks.length)h+=`<div class="dzu"><h4>모르는 처방은 여기</h4>${ks.map(k=>`<div><span class="dzn">${C[k-1]} ${rxT(q.opts[k-1].replace(/\(.*/,""))}${cf.includes(k)?" △":""}${k===my&&k!==q.ans?" (내 답)":""}</span>${(q.op[k-1]||[]).length?plHTML(q.op[k-1]):`<span class="pl">${rxT(q.ex[k-1])}</span>`}</div>`).join("")}</div>`;
   return h+`</div>`;}
@@ -986,7 +989,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"부인과 복습 시험",url
 loadQ().catch(e=>{$("#app").innerHTML=keys().gh?`<p class="card">부인과 문제를 받지 못했습니다. 인터넷에 연결된 상태에서 다시 열어 주세요.</p>`:`<p class="card">부인과 문제는 기록 동기화가 켜진 기기에서 열립니다. 법규나 본초 앱에서 기록 동기화를 먼저 켠 뒤 다시 열어 주세요.</p>`;});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1225-185137";
+const APPVER="1225-190045";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}try{sessionStorage.setItem("updat",JSON.stringify({v:V.v,id:V.id,pick:V.pick||0,y:window.scrollY}));}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
