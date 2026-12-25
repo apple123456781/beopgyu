@@ -41,7 +41,7 @@ async function load(){let had={};try{had=JSON.parse(localStorage.getItem(LS+"-in
 let syT=0;function save(id){rec(id).d=1;store(id);clearTimeout(syT);syT=setTimeout(sync,15000);}
 
 /* ---------- 비공개 저장소와 맞추기 (문제마다 파일 하나) ---------- */
-let syB=false;const api=(p,o)=>fetch("https://api.github.com/repos/"+GH_REPO+"/contents/ink/"+sub()+p,Object.assign({cache:"no-store"},o,{headers:Object.assign({Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},(o||{}).headers)}));
+let syB=false;const api=(p,o)=>fetch("https://api.github.com/repos/"+GH_REPO+"/contents/ink/"+sub()+p,Object.assign({cache:"no-store",signal:window.AIW?AIW.tmo(45000):undefined},o,{headers:Object.assign({Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},(o||{}).headers)}));
 const b64=o=>{const u=new TextEncoder().encode(JSON.stringify(o));let b="";for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b);};
 async function sync(){if(syB||!keys().gh||D)return;syB=true;clearTimeout(syT);let again=0;try{
     for(let i=0;i<20&&SY.busy;i++)await new Promise(r=>setTimeout(r,500));

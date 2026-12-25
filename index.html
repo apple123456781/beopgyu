@@ -244,6 +244,7 @@ textarea.dump{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 </main>
 
 <script src="ink.js"></script>
+<script src="ai.js"></script>
 <script>
 "use strict";
 const SETS=[[28,135,210,114,162,170,29,120,49,191,41,90,52,92,204,97,13,141,56,143,70,42,221,98,157,74,212,77,111,189,5,68,163,201,190,137,15,3,112,218,178,140,121,83,24],[76,39,26,130,103,213,95,188,31,51,151,142,187,126,209,160,122,72,54,147,166,129,199,217,224,21,91,180,167,192,196,17,1,84,173,14,87,7,71,132,110,101,59,34,64],[116,18,55,145,133,179,25,158,176,10,183,78,185,216,214,104,37,22,96,16,93,119,138,198,100,177,197,165,152,19,67,27,65,113,127,4,63,125,20,159,206,30,220,195,79],[105,38,154,161,186,94,222,136,223,60,181,81,45,211,40,215,89,124,50,139,148,73,109,169,149,118,57,115,62,117,80,8,9,202,184,69,102,203,175,35,164,43,12,168,32],[174,36,6,194,75,146,131,23,207,153,193,86,47,61,46,155,44,107,219,99,66,182,58,128,108,82,150,171,33,208,53,88,106,200,156,85,123,134,11,2,205,144,225,48,172]];
@@ -311,8 +312,8 @@ async function aiFetch(k,body,signal){
     if(/insufficient_quota|credit_balance_exhausted/.test((er.code||"")+" "+(er.type||""))||r.status===402)return aiErrRes(402,er.message||"");
     if(!t&&r.status===400&&/reasoning/i.test((er.param||"")+(er.message||""))){delete req.reasoning_effort;continue;}
     return aiErrRes(r.status,er.message||"");}
-  const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="",use=null,outN=0,paid=false;const pay=()=>{if(paid)return;paid=true;if(use)costAdd(usdOf(req.model,use.prompt_tokens||0,use.completion_tokens||0,(use.prompt_tokens_details||{}).cached_tokens||0));else costAdd(usdOf(req.model,inT,outN*.9+1000));};
-  return new Response(new ReadableStream({async pull(c){for(;;){let done,value;try{({done,value}=await rd.read());}catch(e){pay();throw e;}if(done){pay();c.close();return;}buf+=td.decode(value,{stream:true});let i,out="";
+  const beat=()=>{if(signal&&signal.beat)signal.beat();};beat();const rd=r.body.getReader(),td=new TextDecoder(),te=new TextEncoder();let buf="",use=null,outN=0,paid=false;const pay=()=>{if(paid)return;paid=true;if(use)costAdd(usdOf(req.model,use.prompt_tokens||0,use.completion_tokens||0,(use.prompt_tokens_details||{}).cached_tokens||0));else costAdd(usdOf(req.model,inT,outN*.9+1000));};
+  return new Response(new ReadableStream({async pull(c){for(;;){let done,value;try{({done,value}=await rd.read());}catch(e){pay();throw e;}if(done){pay();c.close();return;}beat();buf+=td.decode(value,{stream:true});let i,out="";
     while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l.startsWith("data:")||l.includes("[DONE]"))continue;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){continue;}
       if(ev.error){out+="data: "+JSON.stringify({type:"error",error:{message:ev.error.message}})+"\n\n";continue;}
       if(ev.usage)use=ev.usage;const x=ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content;if(x)outN+=x.length;if(x)out+="data: "+JSON.stringify({type:"content_block_delta",delta:{type:"text_delta",text:x}})+"\n\n";}
@@ -321,7 +322,8 @@ const noCredit=()=>(aiProv(keys())==="gpt"?"OpenAI":"Claude")+" API 잔액이 �
 function keys(){let k={};try{k=JSON.parse(localStorage.getItem(KEYS_LS)||"{}")||{};}catch(e){}return{pass:k.pass||"",claude:k.claude||"",openai:k.openai||"",model:(k.model&&k.model!=="claude-sonnet-5-5")?k.model:DEF.model,effort:k.effort||DEF.effort,fast:k.fast||DEF.fast,stt:k.stt||DEF.stt,gh:k.gh||"",ai:k.ai||"gpt",gpt:k.gpt||""};}
 function mkSample(){if(!aiProv(keys()))return null;
   const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b);});
-  const f=async(input,o)=>{o=o||{};const k=keys();const src=typeof input==="string"?[{role:"user",content:input}]:input;const msgs=[];
+  const f=(input,o)=>AIW.guard((signal,onText)=>f0(input,Object.assign({},o,{signal,onText})),o);
+  const f0=async(input,o)=>{o=o||{};const k=keys();const src=typeof input==="string"?[{role:"user",content:input}]:input;const msgs=[];
     for(const m of src){const l=msgs[msgs.length-1];if(l&&l.role===m.role)l.content+="\n\n"+m.content;else msgs.push({role:m.role,content:m.content});}
     if(o.images){const list=o.images instanceof Blob?[o.images]:Array.from(o.images),last=msgs[msgs.length-1],parts=[];
       for(const b of list)parts.push({type:"image",source:{type:"base64",media_type:b.type||"image/jpeg",data:await b64(b)}});parts.push({type:"text",text:last.content});last.content=parts;}
@@ -401,7 +403,7 @@ function chatIds(){return Object.keys(S.chats).filter(k=>(S.chats[k].msgs||[]).l
 function badges(){const r=activeReview().length,c=chatIds().length;$("#n-review").textContent=r?r:"";$("#n-notes").textContent=c?c:"";
   for(const t of document.querySelectorAll(".tab")){const on=(t.dataset.go===V.v)||(t.dataset.go==="home"&&!["review","notes","rv","menu"].includes(V.v))||(t.dataset.go==="review"&&V.v==="rv");if(on)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");}}
 function go(v){V=v;viewSave();render();window.scrollTo(0,0);}
-function aiMsg(e){const c=e&&e.code;if(c==="cancelled")return"";if(c==="no_credit")return noCredit();if(c==="bad_key")return"AI 키가 맞지 않습니다. API 연결하기에서 다시 넣어 주세요.";if(c==="bad_request")return"AI가 요청을 받지 않았습니다. API 연결하기에서 모델 이름을 확인해 주세요."+(e.message?" ("+e.message+")":"");if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"){sampleOff=true;return"이 화면에서는 AI 기능을 쓸 수 없습니다. 해설과 직접 입력 채점은 그대로 쓸 수 있습니다.";}
+function aiMsg(e){const c=e&&e.code;if(c==="cancelled"||c==="left")return"";if(c==="net")return"인터넷 연결이 멈춘 것 같습니다. 와이파이를 껐다 켠 뒤 다시 눌러 주세요.";if(c==="stall")return(e.got?"AI 답이 오다가 멈췄습니다.":"AI 서버에서 응답이 오지 않습니다.")+" 잠시 뒤 다시 눌러 주세요.";if(c==="no_credit")return noCredit();if(c==="bad_key")return"AI 키가 맞지 않습니다. API 연결하기에서 다시 넣어 주세요.";if(c==="bad_request")return"AI가 요청을 받지 않았습니다. API 연결하기에서 모델 이름을 확인해 주세요."+(e.message?" ("+e.message+")":"");if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"){sampleOff=true;return"이 화면에서는 AI 기능을 쓸 수 없습니다. 해설과 직접 입력 채점은 그대로 쓸 수 있습니다.";}
   if(c==="rate_limited")return"요청이 많아 잠시 쉬어야 합니다. 조금 뒤에 다시 눌러 주세요.";if(c==="session_expired")return"로그인이 만료됐습니다. 다시 로그인한 뒤 시도해 주세요.";
   if(c==="image_rejected")return"이 사진은 읽을 수 없습니다. JPG나 PNG로 다시 찍어 올려 주세요.";if(c==="images_unavailable")return"이 화면에서는 사진을 AI에 보낼 수 없습니다. 아래에서 답을 직접 눌러 입력해 주세요.";
   if(c==="refused"||c==="empty_completion"||c==="invalid_json")return"답을 받지 못했습니다. 다시 시도해 주세요.";return"연결이 끊겼습니다. 다시 시도해 주세요.";}
@@ -588,38 +590,48 @@ function renderStudy(){const n=V.n,a=S.attempts[n];if(!a){go({v:"home"});return;
   $("#prev").onclick=()=>{stopAll();V.i=i-1;go(V);};
   $("#ok").onclick=()=>{stopAll();a.done=a.done||{};a.done[id]=1;a.pos=i;saveAttempt(n);summarize(id);if(i<list.length-1){V.i=i+1;go(V);}else go({v:"home"});};
   const fb=$("#focusbtn");if(fb)fb.onclick=()=>makeFocus(id);
-  if(need&&!ch.focus&&sample&&!sampleOff&&sampleOK)makeFocus(id);
+  if(FO[id]&&!ch.focus)focusPaint(id);else if(need&&!ch.focus&&sample&&!sampleOff&&sampleOK)makeFocus(id);
 }
 let sampleOK=false;
-async function makeFocus(id){const cs=curStudy;if(!cs||cs.id!==id||!sample)return;const ch=chatOf(id),q=Q[id];const b=$("#focusbtn");if(b)b.remove();const el=$("#focustx");if(el)el.textContent="정리하는 중입니다.";
-  try{const r=await sample(`한의사 국가고시 법규 문제를 ${cs.my===q.ans?"맞혔지만 헷갈려 한":"틀린"} 학생에게 주는 보충 해설을 쓰세요.
+/* 만드는 중인 집중 해설: 문제 → {t: 지금 보일 글, err: 못 만들고 멈춤}. 화면이 새로 그려져도 여기서 이어 보여 주고, 같은 문제를 두 번 보내지 않음 */
+const FO={},foHere=id=>!!(curStudy&&curStudy.id===id&&curStudy.mode==="study");
+function focusPaint(id){const w=FO[id],e=$("#focustx");if(!w||!e||!foHere(id))return;const b=$("#focusbtn");if(b)b.remove();e.textContent=w.t;
+  if(w.err){const n=document.createElement("button");n.type="button";n.className="btn sm";n.id="focusbtn";n.textContent="다시 만들기";n.onclick=()=>makeFocus(id);e.after(n);}}
+async function makeFocus(id){const cs=curStudy;if(!cs||cs.id!==id||!sample)return;if(FO[id]&&!FO[id].err){focusPaint(id);return;}const q=Q[id],w=FO[id]={t:"정리하는 중입니다."},say=t=>{if(w.t===t)return;w.t=t;focusPaint(id);};focusPaint(id);let live=false;
+  try{const r=await AIW.run(sample,`한의사 국가고시 법규 문제를 ${cs.my===q.ans?"맞혔지만 헷갈려 한":"틀린"} 학생에게 주는 보충 해설을 쓰세요.
 규칙: 한국어, 4줄 이내, 줄마다 70자 이내. 1) 학생이 고르거나 헷갈린 선지가 왜 함정인지 2) 정답과 가르는 기준 한 가지 3) 외울 때 묶어 둘 짝(숫자·주체 등). 법 용어는 쉬운 말로 한 번 풀어 주세요. 아래 자료에 있는 내용만 쓰고, 없는 조문·숫자는 지어내지 마세요. 머리말·인사·기호 장식 없이 본문만.
 
-${ctxText(q,cs.my,cs.cf)}`,{onText:({text})=>{if(curStudy&&curStudy.id===id){const e=$("#focustx");if(e)e.textContent=text;}}});
-    sampleOK=true;ch.focus=r.text.trim();saveChat(id);if(curStudy&&curStudy.id===id){const e=$("#focustx");if(e)e.textContent=ch.focus;}
-  }catch(e){const m=aiMsg(e);if(curStudy&&curStudy.id===id){const x=$("#focustx");if(x)x.textContent=m;}}}
-function paintLog(live){const lg=$("#log");if(!lg||!curStudy)return;const ch=chatOf(curStudy.id);lg.textContent="";
-  for(const m of ch.msgs){const d=document.createElement("div");d.className="msg "+(m.r==="u"?"me":"ai");d.textContent=m.t;lg.appendChild(d);}
+${ctxText(q,cs.my,cs.cf)}`,{idle:45,keep:()=>foHere(id),say:t=>{live=false;say(t);},onText:({text})=>{live=true;say(text);},onWait:s=>{if(!live&&s>=5&&s%5===0)say("정리하는 중입니다. "+s+"초째");}});
+    /* 기다리는 동안 동기화가 기록을 새로 바꿨을 수 있으므로 저장할 칸을 지금 다시 찾음 */
+    sampleOK=true;const f=chatOf(id).focus=r.text.trim();delete FO[id];saveChat(id);if(foHere(id)){const e=$("#focustx"),b=$("#focusbtn");if(b)b.remove();if(e)e.textContent=f;}
+  }catch(e){const m=aiMsg(e);if(m&&foHere(id)){w.t=m;w.err=true;focusPaint(id);}else delete FO[id];}}
+/* 답을 기다리는 질문 하나: {id, u: 질문, live: 지금 보일 글} */
+let AK=null;
+function paintLog(live){const lg=$("#log");if(!lg||!curStudy)return;const ch=chatOf(curStudy.id),aw=AK&&AK.id===curStudy.id?AK:null;if(aw&&live==null)live=aw.live;lg.textContent="";
+  for(const m of aw?ch.msgs.concat(aw.u):ch.msgs){const d=document.createElement("div");d.className="msg "+(m.r==="u"?"me":"ai");d.textContent=m.t;lg.appendChild(d);}
   if(live!=null){const d=document.createElement("div");d.className="msg ai";d.id="live";d.textContent=live;lg.appendChild(d);}
   if(!ch.msgs.length&&live==null){const d=document.createElement("div");d.className="muted small";d.textContent="예: 2번은 왜 틀려? · 이 기간이랑 헷갈리는 다른 숫자 알려줘 · 더 쉽게 설명해 줘";lg.appendChild(d);}
   lg.scrollTop=lg.scrollHeight;}
 let dBase="";
-function wireAsk(){const ta=$("#ask"),mic=$("#mic"),send=$("#send");if(!ta)return;const off=!sample||sampleOff;send.disabled=off;ta.disabled=off;
+function wireAsk(){const ta=$("#ask"),mic=$("#mic"),send=$("#send");if(!ta)return;const off=!sample||sampleOff;send.disabled=off||!!ctl;ta.disabled=off;
   DT="#ask";if(dict&&!off)wireMic(ta,mic);
   send.onclick=sendAsk;ta.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendAsk();}};}
 function stopAll(){if(ctl){ctl.abort();ctl=null;}if(dict&&dictOn)dict.stop().catch(()=>{});}
 async function sendAsk(){const ta=$("#ask");if(!ta||!curStudy||!sample)return;const text=ta.value.trim();if(!text||ctl)return;if(dict&&dictOn)dict.stop().catch(()=>{});
-  const id=curStudy.id,q=Q[id],ch=chatOf(id),mode=askMode;askMode="";ch.msgs.push({r:"u",t:text.slice(0,2000)});ta.value="";paintLog("생각하는 중입니다.");$("#send").disabled=true;
+  const id=curStudy.id,q=Q[id],mode=askMode,u={r:"u",t:text.slice(0,2000)};askMode="";ta.value="";const aw=AK={id,u,live:"생각하는 중입니다."};paintLog();$("#send").disabled=true;
   const rules=`당신은 한의사 국가고시 보건의약관계법규를 함께 공부하는 선생님입니다. 학생이 아래 문제의 해설을 보다가 질문합니다.
 규칙: 한국어 존댓말, 8줄 이내. 학생이 남긴 메모가 있으면 거기 적힌 헷갈린 점을 먼저 짚어 풀어 줍니다. 질문에 바로 답하고, 법 용어는 쉬운 말로 풀어서, 필요하면 헷갈리는 짝(주체·기간·숫자)을 나란히 비교합니다. 근거는 아래 교재 자료를 먼저 씁니다. 자료에 없는 내용을 답해야 하면 "교재 요점에는 없는 내용"이라고 밝히고, 확실하지 않으면 모른다고 말합니다. 표·머리말·인사 없이 본문만.
 ${MODE[mode]||""}
 ${ctxText(q,curStudy.my,curStudy.cf)}`;
-  const turns=[{role:"user",content:rules}].concat(ch.msgs.slice(-12).map(m=>({role:m.r==="u"?"user":"assistant",content:m.t})));
-  ctl=new AbortController();const my=ctl;
-  try{const r=await sample(turns,{cache:false,signal:my.signal,onText:({text})=>{if(curStudy&&curStudy.id===id){const l=$("#live");if(l){l.textContent=text;const lg=$("#log");lg.scrollTop=lg.scrollHeight;}}}});
-    sampleOK=true;ch.msgs.push({r:"a",t:r.text.trim().slice(0,4000)});ch.sum="";const it=S.review.items[id]||{why:{},set:V.n};it.why=Object.assign({},it.why,{chat:true});it.cleared=false;it.added=it.added||now();S.review.items[id]=it;saveReview();saveChat(id);badges();
-    if(curStudy&&curStudy.id===id)paintLog();
-  }catch(e){const m=aiMsg(e);if(e&&e.text)ch.msgs.push({r:"a",t:e.text.trim()});else ch.msgs.pop();saveChat(id);if(curStudy&&curStudy.id===id){paintLog();const x=$("#askmsg");if(x&&m)x.textContent=m;if(!(e&&e.text))$("#ask").value=text;}}
+  const turns=[{role:"user",content:rules}].concat(chatOf(id).msgs.concat(u).slice(-12).map(m=>({role:m.r==="u"?"user":"assistant",content:m.t})));
+  ctl=new AbortController();const my=ctl,here=()=>!!(curStudy&&curStudy.id===id);let live=false;
+  const say=t=>{aw.live=t;if(!here())return;const l=$("#live");if(l){l.textContent=t;const lg=$("#log");lg.scrollTop=lg.scrollHeight;}else paintLog();};
+  /* 질문과 답은 다 받은 뒤 지금의 기록에 같이 넣음(기다리는 동안 동기화가 기록을 바꿔도 남게) */
+  const put2=t=>{AK=null;const c=chatOf(id);c.msgs.push(u,{r:"a",t});return c;};
+  try{const r=await AIW.run(sample,turns,{idle:60,signal:my.signal,keep:here,say:t=>{live=false;say(t);},onText:({text})=>{live=true;say(text);},onWait:s=>{if(!live&&s>=5&&s%5===0)say("생각하는 중입니다. "+s+"초째");}});
+    sampleOK=true;put2(r.text.trim().slice(0,4000)).sum="";const it=S.review.items[id]||{why:{},set:V.n};it.why=Object.assign({},it.why,{chat:true});it.cleared=false;it.added=it.added||now();S.review.items[id]=it;saveReview();saveChat(id);badges();
+    if(here())paintLog();
+  }catch(e){const m=aiMsg(e);AK=null;if(e&&e.text){put2(e.text.trim());saveChat(id);}if(here()){paintLog();const x=$("#askmsg");if(x&&m)x.textContent=m;const b=$("#ask");if(!(e&&e.text)&&b&&!b.value)b.value=text;}}
   if(ctl===my)ctl=null;const s=$("#send");if(s)s.disabled=!sample||sampleOff;}
 async function summarize(id){const ch=S.chats[id];if(!ch||!ch.msgs.length||ch.sum||!sample||sampleOff)return;const q=Q[id];
   try{const v=await sample(`아래는 한의사 국시 법규 문제 하나를 두고 학생과 선생님이 나눈 대화입니다. 나중에 복습할 때 볼 요지를 한국어로 3줄 이내로 쓰세요. 1줄: 학생이 무엇을 몰랐거나 헷갈렸는지. 2~3줄: 정리된 결론(외울 내용). 머리말·기호 장식 없이 본문만.
@@ -893,7 +905,7 @@ function sySet(m){SY.msg=m;const e=$("#syncmsg");if(e)e.textContent=m;}
 async function syKey(salt){const id=Array.from(salt).join(",")+"|"+keys().pass;if(SY.kid===id)return SY.key;const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(keys().pass),"PBKDF2",false,["deriveKey"]);SY.key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);SY.kid=id;return SY.key;}
 async function syEnc(obj){const u=new TextEncoder().encode(JSON.stringify(obj));let b="";for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b);}
 async function syDec(b64){const bin=atob(b64.replace(/\s/g,"")),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(buf));}
-function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref="+GH_BR+"&t="+Date.now():""),{method,cache:"no-store",headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
+function syApi(method,body){return fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+GH_PATH+(method==="GET"?"?ref="+GH_BR+"&t="+Date.now():""),{method,cache:"no-store",signal:AIW.tmo(45000),headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github+json"},body:body?JSON.stringify(body):undefined});}
 function syMerge(L,R){const o=JSON.parse(JSON.stringify(L)),big=(a,b)=>JSON.stringify(a).length>=JSON.stringify(b).length?a:b;o.attempts=o.attempts||{};o.drafts=o.drafts||{};o.chats=o.chats||{};if(!o.review||!o.review.items)o.review={items:{},at:0};
   for(const n in R.attempts||{}){const a=o.attempts[n],b=R.attempts[n];if(!b)continue;o.attempts[n]=!a?b:(b.graded||0)>(a.graded||0)?b:(b.graded||0)<(a.graded||0)?a:big(a,b);}
   for(const n in R.drafts||{}){const a=o.drafts[n],b=R.drafts[n];if(b){const z=v=>JSON.stringify(Object.assign({},v,{x:0})).length;o.drafts[n]=!a?b:z(a)>=z(b)?a:b;}}
@@ -959,8 +971,8 @@ $("#invshare").onclick=()=>{navigator.share({title:"법규 복습 시험",url:$(
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1225-202118";
-async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||(typeof G!=="undefined"&&G&&G.busy)||(window.INK&&INK.busy()))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}try{sessionStorage.setItem("updat",JSON.stringify({v:V.v,id:V.id,pick:V.pick||0,y:window.scrollY}));}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
+const APPVER="1225-205754";
+async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||Object.values(FO).some(w=>!w.err)||(typeof G!=="undefined"&&G&&G.busy)||(window.INK&&INK.busy()))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}try{sessionStorage.setItem("updat",JSON.stringify({v:V.v,id:V.id,pick:V.pick||0,y:window.scrollY}));}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
 initDb();
