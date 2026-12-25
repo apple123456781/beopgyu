@@ -12,16 +12,15 @@ const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k)||"";sessi
 const T={t:ss("bokseup-ink-t"),pc:lg("bokseup-ink-pc",PEN[0][0]),hc:lg("bokseup-ink-hc",HLP[0][0])};
 if(!["","p","h","e"].includes(T.t))T.t="";
 if(!PEN.some(x=>x[0]===T.pc))T.pc=PEN[0][0];if(!HLP.some(x=>x[0]===T.hc))T.hc=HLP[0][0];
-/* 펜(스타일러스)을 한 번이라도 쓴 기기는 손가락으로 넘기고 펜으로만 쓴다. 펜이 없는 기기는 손가락으로 쓴다. 「손가락」 단추로 바꿀 수 있다. */
-let seen=lg("bokseup-ink-pen","")==="1";
-const finger=()=>{const v=lg("bokseup-ink-fin","");return v?v==="1":!seen;};
+/* 처음부터 펜슬(스타일러스)로만 쓰고 손가락은 화면 넘기기·누르기만 한다. 손가락으로도 쓰고 싶으면 막대의 「손가락 쓰기」를 켠다. */
+const FIN="bokseup-ink-finger",finger=()=>lg(FIN,"")==="1";
 const css=document.createElement("style");css.textContent=`
 .study .hlb{flex-wrap:wrap;width:fit-content}.study .hlb button{min-width:35px}.study .hlb .ig{display:flex;align-items:center;gap:1px}.study .hlb .ig+.ig{margin-left:4px}.study .hlb i.pn{width:20px;height:20px;border-radius:50%}.study .hlb .tx{padding:0 6px;white-space:nowrap}.study .hlb button:disabled{opacity:.4}
-.study>section.card,.study .log{position:relative}svg.ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}svg.ink.ih{mix-blend-mode:multiply;z-index:1}.study .log svg.ink{overflow:hidden}
+.study>section.card,.study .log{position:relative;isolation:isolate}svg.ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}svg.ink.ih{mix-blend-mode:multiply;opacity:.65;z-index:1}.study .log svg.ink{overflow:hidden}
 svg.ink path{fill:none;stroke-linejoin:round;stroke-linecap:round}svg.ink.ih path{stroke-linecap:butt}
-.study.inkon section.card,.study.inkon .log{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}.study.inkon .tb:disabled{pointer-events:none}
+.study.inkon section.card,.study.inkon .log{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}.study.inkon section.card img{-webkit-user-drag:none}.study.inkon .tb:disabled{pointer-events:none}
 .inktoast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:#2a2d34;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;max-width:92vw;text-align:center;pointer-events:none}
-@media (max-width:640px){.study .hlb{padding:2px 6px}.study .hlb button{min-width:32px;height:34px}.study .hlb i{width:22px}.study .hlb i.pn{width:18px;height:18px}.study .hlb .ig span{display:none}.study .hlb .tx{padding:0 6px}}`;document.head.appendChild(css);
+@media (max-width:640px){.study>section.card{z-index:1}.study .hlb{padding:2px 6px}.study .hlb button{min-width:32px;height:34px}.study .hlb i{width:22px}.study .hlb i.pn{width:18px;height:18px}.study .hlb .ig span{display:none}.study .hlb .tx{padding:0 6px}}`;document.head.appendChild(css);
 
 /* ---------- 저장 ---------- */
 let M={},db=null,bad=false;const sub=()=>LS.split("-")[0],rec=id=>M[id]||(M[id]={s:[],x:[],sha:"",d:0});
@@ -90,8 +89,10 @@ function place(root,s,o){const im=s.a[0]&&s.a[0].i;
 const all=(s,b,k)=>{const r=[];for(let i=0;i<s.p.length;i+=2)r.push([b[0]+s.p[i]/10*k,b[1]+s.p[i+1]/10*k]);return r;};
 const n1=x=>Math.round(x*10)/10;
 function dOf(seg,h){let d="";for(const p of seg){const n=p.length;if(!n)continue;if(n===1){d+=h?`M${n1(p[0][0]-3)} ${n1(p[0][1])}h6`:`M${n1(p[0][0])} ${n1(p[0][1])}h.1`;continue;}d+=`M${n1(p[0][0])} ${n1(p[0][1])}`;for(let i=1;i<n-1;i++)d+=`Q${n1(p[i][0])} ${n1(p[i][1])} ${n1((p[i][0]+p[i+1][0])/2)} ${n1((p[i][1]+p[i+1][1])/2)}`;d+=`L${n1(p[n-1][0])} ${n1(p[n-1][1])}`;}return d;}
+/* 형광펜은 사파리에서 겹쳐 칠하기(multiply)가 안 먹어도 글자가 가려지지 않게 65%로 비치게 칠한다. 흰 바탕에서 막대의 색과 같아 보이게 진하게 바꿔 둔 색 */
+const HI=c=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round((parseInt(c.slice(i,i+2),16)-255*.35)/.65))).toString(16).padStart(2,"0")).join("");
 function svgs(root){let h=root.querySelector(":scope>svg.ih"),p=root.querySelector(":scope>svg.ip");if(!h){h=document.createElementNS(SVGN,"svg");h.setAttribute("class","ink ih");root.appendChild(h);}if(!p){p=document.createElementNS(SVGN,"svg");p.setAttribute("class","ink ip");root.appendChild(p);}for(const s of[h,p])s.setAttribute("aria-hidden","true");return[h,p];}
-function mkPath(root,h,c,w,u){const e=document.createElementNS(SVGN,"path");e.setAttribute("stroke",c);e.setAttribute("stroke-width",w);if(u)e.dataset.u=u;svgs(root)[h?0:1].appendChild(e);return e;}
+function mkPath(root,h,c,w,u){const e=document.createElementNS(SVGN,"path");e.setAttribute("stroke",h?HI(c):c);e.setAttribute("stroke-width",w);if(u)e.dataset.u=u;svgs(root)[h?0:1].appendChild(e);return e;}
 const clip=(b,s)=>{for(const g of s)for(const p of g){b[0]=Math.min(b[0],p[0]);b[1]=Math.max(b[1],p[0]);}return b;};
 function draw(root,list){const o=org(root),W=o.width,G={},P=[];for(const s of list){const r=place(root,s,o);if(!r)continue;P.push([s,r]);if(s.g&&s.W&&Math.abs(s.W-W)>2)clip(G[s.g]=G[s.g]||[1e9,-1e9],r.seg);}
   for(const[s,r]of P){const b=G[s.g];if(b&&s.g){const mv=b[1]>W-4?Math.max(4-b[0],W-4-b[1]):b[0]<4?4-b[0]:0;if(mv)for(const g of r.seg)for(const p of g)p[0]+=mv;}RD.set(s.u,{root,seg:r.seg,w:s.w*r.k,h:s.h});mkPath(root,s.h,s.c,n1(s.w*r.k),s.u).setAttribute("d",dOf(r.seg,s.h));}}
@@ -122,7 +123,6 @@ function build(d){let p=d.p;const root=d.root,{cs,im}=boxes(root),xs=p.map(q=>q[
 /* ---------- 쓰기 · 지우기 · 되돌리기 ---------- */
 let D=null,last=0,U=[];
 function toast(t,ms){let e=document.querySelector(".inktoast");if(!e){e=document.createElement("div");e.className="inktoast";e.setAttribute("role","status");document.body.appendChild(e);}e.textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>e.remove(),ms||2600);}
-let told=false;const tell=()=>{if(T.t&&finger()&&!told){told=true;toast("한 손가락으로 쓰고, 두 손가락으로 넘겨요");}};
 function rmv(id,us){const m=rec(id),set=new Set(us),out=m.s.filter(s=>set.has(s.u));m.s=m.s.filter(s=>!set.has(s.u));m.x.push(...out.map(s=>s.u));for(const u of us){RD.delete(u);const e=document.querySelector(`svg.ink path[data-u="${u}"]`);if(e)e.remove();}return out;}
 const segD=(a,b,x,y)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y);};
 function rub(x,y,cx,cy){const hit=[];for(const[u,r]of RD){if(r.root!==D.root)continue;const lim=ER+(r.h?r.w/2-5:0);if(r.seg.some(g=>g.length===1?Math.hypot(g[0][0]-x,g[0][1]-y)<lim:g.some((p,i)=>i&&segD(g[i-1],p,x,y)<lim)))hit.push(u);}
@@ -141,36 +141,36 @@ const pt=e=>{const o=org(D.root);return[e.clientX-o.left,e.clientY-o.top];};
 const live=()=>{if(D&&!D.raf)D.raf=requestAnimationFrame(()=>{if(!D)return;D.raf=0;if(D.path)D.path.setAttribute("d",dOf([D.p],D.h));});};
 const skip=t=>!t.closest||t.closest("button:not(:disabled),summary,textarea,a,input,select,.hlb,audio");
 const rootAt=t=>roots().find(r=>r.contains(t)&&(r===cur.sec||r.querySelector(".msg")));
-const isPen=t=>t==="pen";
-function sawPen(){if(seen)return;seen=true;ls("bokseup-ink-pen","1");uiAll();}
-addEventListener("pointermove",e=>{if(!seen&&isPen(e.pointerType))sawPen();},{passive:true});addEventListener("pointerdown",e=>{if(!seen&&isPen(e.pointerType))sawPen();},{passive:true,capture:true});
 function down(e){if(!T.t||!cur||skip(e.target))return;const root=rootAt(e.target);if(!root)return;const tch=e.pointerType==="touch";
   if(D){if(tch&&D.tch&&e.pointerId!==D.pid){const quick=Date.now()-D.t0<250||D.len<14;finish(!quick);two=true;}return;}
   if(tch&&(!finger()||two))return;if(e.pointerType==="mouse"&&e.button)return;
-  if(!tch)e.preventDefault();fit(root);const er=T.t==="e"||(isPen(e.pointerType)&&!!(e.buttons&34));D={id:String(cur.id),pid:e.pointerId,root,tch,t0:Date.now(),len:0,h:T.t==="h",er,c:T.t==="h"?T.hc:T.pc,raf:0};try{cur.st.setPointerCapture(e.pointerId);}catch(x){}
+  if(!tch)e.preventDefault();const sl=getSelection();if(sl&&!sl.isCollapsed)sl.removeAllRanges();fit(root);const er=T.t==="e"||(e.pointerType==="pen"&&!!(e.buttons&34));D={id:String(cur.id),pid:e.pointerId,root,tch,t0:Date.now(),len:0,h:T.t==="h",er,c:T.t==="h"?T.hc:T.pc,raf:0};try{cur.st.setPointerCapture(e.pointerId);}catch(x){}
   const p=pt(e);if(er){D.out=[];D.mk=new Set();D.p=null;rubTo(p[0],p[1],e.clientX,e.clientY);return;}D.p=[p];D.path=mkPath(root,D.h,D.c,D.h?HW:PW);live();}
 function move(e){if(!D||e.pointerId!==D.pid)return;last=Date.now();if(D.er){const p=pt(e);D.len+=1;rubTo(p[0],p[1],e.clientX,e.clientY);return;}
   const es=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const x of es.length?es:[e]){const p=pt(x),q=D.p[D.p.length-1],L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(L<1.2)continue;D.p.push(p);D.len+=L;}live();}
 const up=e=>{if(D&&e.pointerId===D.pid)finish(true);};
 /* 펜을 켰을 때만: 펜(또는 손가락 쓰기)으로 긋는 동안 화면이 같이 움직이지 않게 막고, 손가락 쓰기에서는 두 손가락으로 넘긴다 */
 let two=false,ty=0;const avg=e=>{let s=0;for(const t of e.touches)s+=t.clientY;return s/e.touches.length;};
-function tst(e){if(!T.t||!cur)return;const t=e.changedTouches[0],sty=t&&t.touchType==="stylus";if(two){ty=avg(e);e.preventDefault();return;}if(skip(e.target)&&!D)return;
-  if(D||sty||Date.now()-last<300){e.preventDefault();return;}if(finger()&&rootAt(e.target)){e.preventDefault();if(e.touches.length>1){two=true;ty=avg(e);}}}
-function tmv(e){if(!T.t||!cur)return;if(two){e.preventDefault();if(e.touches.length>1){const y=avg(e);scrollBy({top:ty-y,behavior:"instant"});ty=y;}return;}if(D)e.preventDefault();}
+/* 펜슬이면 넘김·글자 쓰기(Scribble)·돋보기를 막고, 펜슬로 쓰는 중이거나 막 뗀 뒤에 닿은 손바닥은 무시한다 */
+const sty=e=>[...e.changedTouches].some(t=>t.touchType==="stylus");
+function tst(e){if(!T.t||!cur)return;const gap=Date.now()-last,pen=sty(e);if(two){ty=avg(e);e.preventDefault();return;}
+  if(!pen&&!finger()&&!D&&gap<300&&!e.target.closest(".hlb")){e.preventDefault();return;}if(skip(e.target)&&!D)return;
+  if(D||pen||gap<500){e.preventDefault();return;}if(finger()&&rootAt(e.target)){e.preventDefault();if(e.touches.length>1){two=true;ty=avg(e);}}}
+function tmv(e){if(!T.t||!cur)return;if(two){e.preventDefault();if(e.touches.length>1){const y=avg(e);scrollBy({top:ty-y,behavior:"instant"});ty=y;}return;}if(D||(sty(e)&&!skip(e.target)))e.preventDefault();}
 function ten(e){if(two){if(!e.touches.length)two=false;else ty=avg(e);}}
 
 /* ---------- 도구 막대 ---------- */
-const barHTML=()=>`<div class="ig" role="group" aria-label="펜"><span>펜</span>${PEN.map(([c,n])=>`<button type="button" data-ip="${c}" aria-label="${n} 펜"><i class="pn" style="background:${c}"></i></button>`).join("")}</div><div class="ig" role="group" aria-label="형광펜"><span>형광펜</span>${HLP.map(([c,n])=>`<button type="button" data-ih="${c}" aria-label="${n} 형광펜"><i style="background:${c}"></i></button>`).join("")}</div><div class="ig"><button type="button" class="tx" data-ie>지우개</button><button type="button" class="tx" data-iu>되돌리기</button><button type="button" class="tx" data-if aria-label="손가락으로 쓰기">손가락</button></div>`;
-function uiAll(){if(!cur||!cur.st.isConnected)return;const b=cur.bar,q=(s,f)=>b.querySelectorAll(s).forEach(x=>x.setAttribute("aria-pressed",f(x)));cur.st.classList.toggle("inkon",!!T.t);q("[data-ip]",x=>T.t==="p"&&x.dataset.ip===T.pc);q("[data-ih]",x=>T.t==="h"&&x.dataset.ih===T.hc);q("[data-ie]",()=>T.t==="e");q("[data-if]",()=>finger());b.querySelector("[data-iu]").disabled=!U.some(a=>a.id===cur.id)&&!(M[cur.id]&&M[cur.id].s.length);}
+const barHTML=()=>`<div class="ig" role="group" aria-label="펜">${PEN.map(([c,n])=>`<button type="button" data-ip="${c}" aria-label="${n} 펜"><i class="pn" style="background:${c}"></i></button>`).join("")}</div><div class="ig" role="group" aria-label="형광펜"><span>형광펜</span>${HLP.map(([c,n])=>`<button type="button" data-ih="${c}" aria-label="${n} 형광펜"><i style="background:${c}"></i></button>`).join("")}</div><div class="ig"><button type="button" class="tx" data-ie>지우개</button><button type="button" class="tx" data-iu>되돌리기</button><button type="button" class="tx" data-if></button></div>`;
+function uiAll(){if(!cur||!cur.st.isConnected)return;const b=cur.bar,q=(s,f)=>b.querySelectorAll(s).forEach(x=>x.setAttribute("aria-pressed",f(x)));cur.st.classList.toggle("inkon",!!T.t);q("[data-ip]",x=>T.t==="p"&&x.dataset.ip===T.pc);q("[data-ih]",x=>T.t==="h"&&x.dataset.ih===T.hc);q("[data-ie]",()=>T.t==="e");q("[data-if]",x=>{const t="손가락 쓰기 "+(finger()?"켜짐":"꺼짐");if(x.textContent!==t)x.textContent=t;return finger();});b.querySelector("[data-iu]").disabled=!U.some(a=>a.id===cur.id)&&!(M[cur.id]&&M[cur.id].s.length);}
 function tap(e){const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.ip){T.t=T.t==="p"&&T.pc===d.ip?"":"p";T.pc=d.ip;ls("bokseup-ink-pc",d.ip);}else if(d.ih){T.t=T.t==="h"&&T.hc===d.ih?"":"h";T.hc=d.ih;ls("bokseup-ink-hc",d.ih);}else if("ie"in d)T.t=T.t==="e"?"":"e";
-  else if("iu"in d){undo();return;}else if("if"in d){const f=!finger();ls("bokseup-ink-fin",f?"1":"0");told=true;toast(f?"한 손가락으로 쓰고, 두 손가락으로 넘겨요":"펜으로만 쓰고, 손가락은 화면을 넘겨요");}
-  ss("bokseup-ink-t",T.t);lastG=null;uiAll();tell();}
+  else if("iu"in d){undo();return;}else if("if"in d){const f=!finger();ls(FIN,f?"1":"");toast(f?"손가락으로도 써져요. 넘길 때는 두 손가락":"펜슬로만 써지고, 손가락은 화면을 넘겨요");}
+  ss("bokseup-ink-t",T.t);lastG=null;uiAll();}
 function init(st,sec){if(obs)obs.disconnect();if(ro)ro.disconnect();if(D){cancelAnimationFrame(D.raf);D=null;}two=false;lastG=null;stale();RD.clear();
   const bar=document.createElement("div");bar.className="hlb";bar.innerHTML=barHTML();bar.onclick=tap;sec.prepend(bar);cur={id:curStudy.id,st,sec,bar,late:0};
   st.addEventListener("pointerdown",down);st.addEventListener("pointermove",move);st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
   st.addEventListener("touchstart",tst,{passive:false});st.addEventListener("touchmove",tmv,{passive:false});st.addEventListener("touchend",ten);st.addEventListener("touchcancel",ten);
-  st.addEventListener("contextmenu",e=>{if(T.t&&!skip(e.target)&&rootAt(e.target))e.preventDefault();});
+  for(const t of["contextmenu","selectstart","dragstart"])st.addEventListener(t,e=>{const x=e.target.nodeType===3?e.target.parentElement:e.target;if(T.t&&!skip(x)&&rootAt(x))e.preventDefault();});
   st.addEventListener("scroll",e=>{if(e.target!==st&&!e.target.classList.contains("log"))soon();},{capture:true,passive:true});
   obs=new MutationObserver(rs=>{if(!rs.every(mine))soon();});ro=new ResizeObserver(soon);for(const r of roots()){obs.observe(r,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["open","hidden"]});ro.observe(r);}
   paintAll();uiAll();}
