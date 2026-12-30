@@ -251,8 +251,10 @@ textarea.dump{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 <script>
 "use strict";
 const SETS=[[50,175,260,246,75,208,21,60,224,251,121,76,110,92,275,139,14,149,104,163,197,180,63,183,216,229,165,30,266,143,85],[86,276,91,9,127,54,111,67,148,74,204,178,73,206,4,57,188,96,213,171,233,125,248,94,150,48,159,235,141,257,269],[124,263,27,131,253,103,205,135,38,142,82,182,202,33,15,136,89,19,77,232,173,261,49,237,8,145,189,244,25,225,116],[98,259,5,227,106,239,26,198,207,35,18,100,107,214,44,258,190,161,11,147,241,185,42,137,223,45,156,56,169,52,167],[174,88,242,68,209,65,195,53,108,13,117,177,22,234,34,271,1,62,191,70,130,90,226,152,99,112,255,134,268,144,212],[78,10,24,187,32,119,40,264,128,231,3,31,194,201,129,192,262,245,146,254,58,247,95,222,252,51,154,101,160,46,133],[217,43,181,23,113,12,186,72,203,17,36,166,196,238,162,64,138,176,71,114,93,272,155,221,59,265,105,250,230,109],[199,158,69,267,61,243,55,126,41,16,193,115,273,122,47,236,6,168,215,81,219,37,151,2,97,172,210,79,140,249],[83,170,66,123,80,211,153,87,179,118,7,274,84,218,39,220,20,28,157,240,270,29,164,200,132,102,184,228,256,120]];
-const NS=SETS.length, SETNOTE=SETS.map(()=>"전 단원 ·"), QIMG=n=>"imgs/q"+String(n).padStart(3,"0")+".jpg";
-Object.defineProperty(globalThis,"TOTAL",{get:()=>(SETS[(V&&V.n||1)-1]||SETS[0]).length});
+const NS9=SETS.length, NSMAX=15, SPN=30; /* 1~9회는 고정, 10~15회는 특별회(아래 「특별회」) */
+Object.defineProperty(globalThis,"NS",{get:()=>{let n=NS9;while(n<NSMAX&&setIds(n+1).length)n++;return n;}});
+const QIMG=n=>"imgs/q"+String(n).padStart(3,"0")+".jpg";
+Object.defineProperty(globalThis,"TOTAL",{get:()=>setIds(V&&V.n||1).length||SETS[0].length});
 const C="①②③④⑤", LS="chim-review-v1";
 const $=(s,r)=>(r||document).querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -400,7 +402,52 @@ const ghRaw=p=>fetch("https://api.github.com/repos/apple123456781/bokseup-data/c
 async function ghBlob(p,type){const ck="chim-files-v3";let c=null;try{c=await caches.open(ck);const h=await c.match("f/"+p);if(h)return new Blob([await h.arrayBuffer()],{type});}catch(e){}if(!keys().gh)throw new Error("nogh");const r=await ghRaw(p);if(!r.ok)throw new Error("http"+r.status);const b=new Blob([await r.arrayBuffer()],{type});try{if(c)await c.put("f/"+p,new Response(b));}catch(e){}return b;}
 async function qimgUrl(n){return URL.createObjectURL(await ghBlob("chim-imgs/q"+String(n).padStart(3,"0")+".jpg","image/jpeg"));}
 function fillQImgs(){for(const im of document.querySelectorAll("img[data-qimg]:not([src])")){const n=Number(im.dataset.qimg);qimgUrl(n).then(u=>{im.src=u;}).catch(()=>{im.alt="사진을 불러오지 못했습니다";});}}
-const setIds=n=>SETS[n-1]||[];
+const setIds=n=>{if(SETS[n-1])return SETS[n-1];const a=S.attempts[n],d=S.drafts&&S.drafts[n],p=S.sp&&S.sp[n];return(a&&a.ids)||(d&&d.ids)||(p&&p.ids)||[];};
+/* ---------- 특별회 (10~15회) ----------
+   앞 회차를 모두 채점하는 순간 기록만 보고 만들어 S.sp[n]={ids,kd,v,lock}에 저장하고 기록과 같이 동기화한다.
+   같은 기록이면 어느 기기에서 만들어도 똑같이 나온다(무작위도 회차·문제 번호로 정해짐). 푼 회차와 푸는 중인 회차는 문제 목록을 자기 안에도 갖는다.
+   kd 글자: m 바로 앞 회차에서 틀림(모두 넣음) · w 그 전에 틀림 · c 헷갈림·모르겠음 · i 중요(국시·졸시 연계 → 의텐 ★★) · r 랜덤 */
+const SPCELL={"경혈":2,"총론":9,"각Ⅰ치료혈":4,"각Ⅰ":7,"각Ⅱ":8}; /* 국시 48문제(3/14/18/13, 치료혈 40%)를 30문제로 */
+const spCell=q=>q.law==="총론"||q.law==="각론"?"경혈":q.law==="침구학 총론"?"총론":q.law==="근육골격계"||q.law==="신경근육계"?(/(치료혈|배합혈|배혈|배합할[^?]*혈)[^?]*\?|치료혈은/.test(q.q)?"각Ⅰ치료혈":"각Ⅰ"):"각Ⅱ";
+const spImp=q=>q.lk&&q.lk.length?2:/^★★/.test(q.et||"")?1:0;
+const spR=(n,id)=>{let h=(id*2654435761)^(n*40503);h=Math.imul(h^(h>>>16),0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);return(h^(h>>>16))>>>0;};
+const spBad=(a,id)=>a.ans[id]!==Q[id].ans, spTri=(a,id)=>!!(((a.conf||{})[id]||[]).length||(a.dk&&a.dk[id]));
+function spMake(n){const H={},ri=S.review.items||{},prev=setIds(n-1).filter(id=>Q[id]);
+  for(const id in Q)H[id]={id:Number(id),q:Q[id],t:0,st:0,nw:0,sp:0,h:spR(n,Number(id)),im:spImp(Q[id]),cell:spCell(Q[id]),pv:prev.includes(Number(id))?1:0};
+  for(let r=1;r<n;r++){const a=S.attempts[r];for(const id of setIds(r)){const h=H[id];if(!h)continue;const b=spBad(a,id);if(r>NS9)h.sp++;if(b)h.nw++;if(a.graded>=h.t){h.t=a.graded;h.st=b?2:spTri(a,id)?1:0;}}}
+  /* 다시 풀어 맞혀 기록이 덮인 문제도, 한 번이라도 틀렸으면 특별회에서 한 번은 다시 나온다 */
+  for(const id in H){const h=H[id],w=ri[id]&&ri[id].why;if(w&&!h.sp){if(w.wrong)h.st=2;else if((w.conf||w.dk)&&!h.st)h.st=1;}}
+  const out=[],used=new Set(),ch={},cnt={};const add=(h,k)=>{out.push([h,k]);used.add(h.id);ch[h.q.ch]=(ch[h.q.ch]||0)+1;cnt[h.cell]=(cnt[h.cell]||0)+1;};
+  const last=S.attempts[n-1];for(const id of prev)if(spBad(last,id)&&out.length<SPN)add(H[id],"m");
+  const left={};let sum=0;for(const c in SPCELL)sum+=left[c]=Math.max(0,SPCELL[c]-(cnt[c]||0));
+  while(sum>SPN-out.length){let b=null;for(const c in left)if(left[c]&&(!b||left[c]/SPCELL[c]>left[b]/SPCELL[b]))b=c;left[b]--;sum--;}
+  const pick=(k,f,key,upto)=>{const l=Object.values(H).filter(h=>!used.has(h.id)&&f(h));while(out.length<upto){let b=null,bk=null;for(const h of l){if(used.has(h.id)||!left[h.cell])continue;const x=key(h);let c=0;if(bk)for(let i=0;i<x.length&&!c;i++)c=x[i]-bk[i];if(!bk||c<0){b=h;bk=x;}}if(!b)return;left[b.cell]--;add(b,k);}};
+  const W=Object.values(H).filter(h=>h.st===2&&!used.has(h.id)).length,T=Object.values(H).filter(h=>h.st===1).length;
+  const qw=Math.max(15,Math.min(18,out.length+Math.ceil(W/(NSMAX-n+1))));
+  pick("w",h=>h.st===2,h=>[-h.nw,-h.im,h.t,h.h],qw-Math.min(3,T));
+  pick("c",h=>h.st===1,h=>[-h.pv,-h.im,h.t,h.h],qw);
+  pick("w",h=>h.st===2,h=>[-h.nw,-h.im,h.t,h.h],qw);
+  pick("i",h=>h.im&&!h.st&&!h.sp,h=>[h.pv,-h.im,ch[h.q.ch]||0,h.h],out.length+Math.round((SPN-out.length)*.6));
+  pick("r",h=>!h.st&&!h.sp,h=>[h.pv,ch[h.q.ch]||0,h.h],SPN);
+  pick("w",h=>h.st===2,h=>[-h.nw,-h.im,h.t,h.h],SPN);
+  pick("r",()=>true,h=>[h.sp,h.st,h.h],SPN);
+  /* 순서: 같은 단원이 붙지 않게 섞기 */
+  const rest=out.slice().sort((a,b)=>a[0].h-b[0].h),ord=[];while(rest.length){const p=ord[ord.length-1],pp=ord[ord.length-2],nl={};for(const x of rest)nl[x[0].q.law]=(nl[x[0].q.law]||0)+1;let bi=0,bc=1e9;rest.forEach((x,i)=>{const q=x[0].q,c=(p?(p[0].q.ch===q.ch?60:0)+(p[0].q.law===q.law?20:0):0)+(pp&&pp[0].q.law===q.law?6:0)-nl[q.law];if(c<bc){bc=c;bi=i;}});ord.push(rest.splice(bi,1)[0]);}
+  return{ids:ord.map(x=>x[0].id),kd:ord.map(x=>x[1]).join(""),v:1};}
+/* 빠진 특별회 채우기. 이미 시작한 회차는 그 문제 목록을 그대로 따른다 */
+function spEnsure(){if(!loaded)return;let mk=false;if(!S.sp)S.sp={};
+  for(let n=NS9+1;n<=NSMAX;n++){const ids=setIds(n),p=S.sp[n];if(ids.length){if(!p||p.ids.join()!==ids.join()){S.sp[n]={ids:ids.slice(),kd:"",v:(p&&p.v)||1,lock:1};mk=true;}continue;}
+    let ok=true;for(let r=1;r<n;r++)if(!(S.attempts[r]&&S.attempts[r].graded))ok=false;if(!ok)break;S.sp[n]=spMake(n);mk=true;}
+  if(mk)lsSave();for(let n=NS9;n<NSMAX;n++)spPatch(n);}
+/* 앞 회차 채점을 고쳐 새로 틀린 문제가 생기면, 아직 열지 않은 다음 특별회의 랜덤·중요 자리와 바꿔 넣는다 */
+function spPatch(n){const m=n+1,p=S.sp&&S.sp[m],a=S.attempts[n];if(!p||!a||p.lock||!p.kd||S.attempts[m]||(S.drafts&&S.drafts[m]))return;
+  const miss=setIds(n).filter(id=>Q[id]&&spBad(a,id)&&!p.ids.includes(id));if(!miss.length)return;const K=p.kd.split("");
+  for(const id of miss){let b=-1,bc=1e9;p.ids.forEach((x,i)=>{const k="ricw".indexOf(K[i]);if(k<0)return;const c=k*2+(spCell(Q[x])===spCell(Q[id])?0:1);if(c<bc){bc=c;b=i;}});if(b<0)break;p.ids[b]=id;K[b]="m";}
+  p.kd=K.join("");p.v++;lsSave();}
+/* 시험지를 보거나 답을 올리기 시작한 회차는 더 바꾸지 않는다 */
+function spLock(n){const p=n>NS9&&S.sp&&S.sp[n];if(p&&!p.lock){p.lock=1;lsSave();}}
+function spMerge(o,R){if(!R.sp)return;o.sp=o.sp||{};for(const n in R.sp){const a=o.sp[n],b=R.sp[n];if(!b)continue;if(!a){o.sp[n]=b;continue;}const f=x=>[x.lock?1:0,x.v||0,x.ids.join()],x=f(a),y=f(b);o.sp[n]=x[0]!==y[0]?(x[0]?a:b):x[1]!==y[1]?(x[1]>y[1]?a:b):x[2]<=y[2]?a:b;}}
+const setNote=n=>{if(n<=NS9)return"전 단원 ·";const k=(S.sp&&S.sp[n]&&S.sp[n].kd)||"",c=x=>k.split("").filter(z=>x.includes(z)).length;return"특별회 ·"+(k?[["틀렸던 것","mw"],["헷갈린 것","c"],["중요","i"],["랜덤","r"]].map(([t,x])=>c(x)?` ${t} ${c(x)} ·`:"").join(""):"");};
 function stat(a,qid){const q=Q[qid],my=a.ans[qid]||0,cf=(a.conf[qid]||[]);return{my,cf,right:my===q.ans,conf:cf.length>0};}
 function score(a,ids){let s=0;for(const id of ids)if(a.ans[id]===Q[id].ans)s++;return s;}
 function activeReview(){return Object.keys(S.review.items).filter(k=>!S.review.items[k].cleared).map(Number);}
@@ -419,18 +466,19 @@ function chartSVG(){
   let g="";for(const p of[0,50,100])g+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(p)+4}" text-anchor="end">${p}%</text>`;
   const pts=[];for(let i=1;i<=NS;i++){const a=S.attempts[i];g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle">${i}회</text>`;if(a&&a.graded){const sc=score(a,setIds(i));pts.push([i,sc]);}else g+=`<circle cx="${x(i)}" cy="${y(0)}" r="3.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>`;}
   if(pts.length>1)g+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>x(p[0])+","+y(p[1]/setIds(p[0]).length*100)).join(" ")}"/>`;
-  for(const p of pts){const yy=y(p[1]/setIds(p[0]).length*100);g+=`<circle cx="${x(p[0])}" cy="${yy}" r="5.5" fill="var(--accent)"/><text class="val" x="${x(p[0])}" y="${yy-11}" text-anchor="middle">${p[1]}점</text>`;}
+  for(const p of pts){const yy=y(p[1]/setIds(p[0]).length*100);g+=`<circle cx="${x(p[0])}" cy="${yy}" r="5.5" fill="var(--accent)"/><text class="val" x="${x(p[0])}" y="${yy-11}" text-anchor="middle">${p[1]}${NS>9?"":"점"}</text>`;}
   return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="1회부터 ${NS}회까지 점수 그래프">${g}</svg>`;
 }
 function renderHome(){
   let sets="";
   let sel=V.sel;if(!(sel>=1&&sel<=NS)){sel=1;for(let n=1;n<=NS;n++)if(!(S.attempts[n]&&S.attempts[n].graded)){sel=n;break;}}
   let picks="";for(let n=1;n<=NS;n++){const a=S.attempts[n],g=a&&a.graded,dr=S.drafts&&S.drafts[n],dn=dr?Object.keys(dr.ans||{}).length:0;picks+=`<button type="button" class="pick ${n===sel?"on":""}" data-sel="${n}" aria-pressed="${n===sel}"><b>${n}회</b><span>${g?score(a,setIds(n))+"점":dn?"푸는 중":"–"}</span></button>`;}
+  if(NS<NSMAX)picks+=`<button type="button" class="pick" disabled style="opacity:.5;cursor:default" aria-label="${NS+1}회, 앞 회차를 모두 채점하면 열립니다"><b>${NS+1}회</b><span>🔒</span></button>`;
   for(let n=sel;n<=sel;n++){const a=S.attempts[n],ids=setIds(n);let mid,acts;
     if(a&&a.graded){const sc=score(a,ids),done=ids.filter(i=>a.done&&a.done[i]).length;
       mid=`<span><span class="sc">${sc} / ${ids.length}</span> <span class="muted small">· ${Math.round(sc/ids.length*100)}% · 해설 ${done}/${ids.length}</span></span>`;
       acts=`<button class="btn sm pri" data-act="study" data-n="${n}">해설</button><button class="btn sm" data-act="result" data-n="${n}">결과</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지</button><button class="btn sm" data-act="solve" data-n="${n}">다시 풀기</button><button class="btn sm" data-act="grade" data-n="${n}">올리기</button>`;
-    }else{mid=`<span class="muted">${SETNOTE[n-1]?SETNOTE[n-1]+" ":""}${ids.length}문제 · 아직 채점 전</span>`;const dr=S.drafts&&S.drafts[n],dn=dr?ids.filter(x=>dr.ans[x]).length:0;if(dn)mid=`<span class="muted">${ids.length}문제 · 앱에서 ${dn}문제 푸는 중</span>`;acts=`<button class="btn sm pri" data-act="solve" data-n="${n}">${dn?"이어서 풀기":"풀기"}</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지</button><button class="btn sm" data-act="grade" data-n="${n}">올리기</button><button class="btn sm" disabled aria-label="해설, 시험을 풀고 채점한 뒤에 열립니다">해설 🔒</button>`;}
+    }else{mid=`<span class="muted">${setNote(n)} ${ids.length}문제 · 아직 채점 전</span>`;const dr=S.drafts&&S.drafts[n],dn=dr?ids.filter(x=>dr.ans[x]).length:0;if(dn)mid=`<span class="muted">${ids.length}문제 · 앱에서 ${dn}문제 푸는 중</span>`;acts=`<button class="btn sm pri" data-act="solve" data-n="${n}">${dn?"이어서 풀기":"풀기"}</button><button class="btn sm" data-act="sheet" data-n="${n}">시험지</button><button class="btn sm" data-act="grade" data-n="${n}">올리기</button><button class="btn sm" disabled aria-label="해설, 시험을 풀고 채점한 뒤에 열립니다">해설 🔒</button>`;}
     sets+=`<div class="card set"><span class="no">${n}회</span>${mid}<span class="acts">${acts}</span></div>`;}
   const any=Object.values(S.attempts).some(a=>a&&a.graded);
   $("#app").innerHTML=`<div class="home"><section><div class="picks">${picks}</div><div class="sets">${sets}</div>
@@ -440,19 +488,39 @@ function renderHome(){
 }
 
 /* ---------- 시험지 보기 ---------- */
-function renderSheet(){const n=V.n;let h="";setIds(n).forEach((id,i)=>{const q=Q[id];
+function renderSheet(){const n=V.n;spLock(n);let h="";setIds(n).forEach((id,i)=>{const q=Q[id];
   h+=`<div class="sq"><div><b>${i+1}.</b> ${esc(q.q)}</div>${qimg(q)}${q.box.length?`<div class="qbox">${q.box.map(b=>`<div>${esc(b)}</div>`).join("")}</div>`:""}<ol>${q.opts.map((o,k)=>`<li>${C[k]} ${esc(o)}</li>`).join("")}</ol></div>`;});
   $("#app").innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn sm" data-go="home">← 시험 목록</button><h1 style="font-size:20px">${n}회</h1><button class="btn sm" data-pdf="${n}" aria-label="PDF로 받기" title="PDF로 받기" style="margin-left:auto" ${dl?"":"hidden"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button><button class="btn sm pri" data-act="grade" data-n="${n}" ${dl?"":'style="margin-left:auto"'}>올리기</button></div><div class="card sheet">${h}</div>`;}
 
-async function sheetBlob(n){return await ghBlob("chim-sheets/n9-"+n+".pdf","application/pdf");}
-async function savePdf(n,b){if(!dl||b.disabled)return;b.disabled=true;try{const blob=await sheetBlob(n);await dl.save({filename:"침구_복습시험지_9회중_"+n+"회.pdf",data:blob});}catch(e){if(!(e&&e.code==="declined")){b.title="받지 못했습니다";b.style.color="var(--bad)";}}b.disabled=false;}
+/* 특별회 시험지: 미리 만든 PDF가 없으므로 기기에서 두 단 A4로 그려 PDF로 묶는다 */
+async function spPdf(n){const W=1654,H=2339,mx=95,my=105,gap=72,cw=(W-2*mx-gap)/2,F='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',L=42,ids=setIds(n),jp=[];
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");let col=0,y=0,top=my;
+  const fs=(b,z)=>{x.font=(b?"700 ":"400 ")+z+"px "+F;};
+  const wrap=(t,w)=>{const o=[];let l="";for(let wd of String(t).split(/[ \t\n]+/)){if(!wd)continue;if(l&&x.measureText(l+" "+wd).width<=w){l+=" "+wd;continue;}if(l)o.push(l);l="";while(x.measureText(wd).width>w){let k=wd.length-1;while(k>1&&x.measureText(wd.slice(0,k)).width>w)k--;o.push(wd.slice(0,k));wd=wd.slice(k);}l=wd;}if(l)o.push(l);return o;};
+  const fresh=first=>{x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textBaseline="top";top=my;if(first){fs(1,38);x.fillText("침구 복습 시험 "+n+"회",mx,my);const w=x.measureText("침구 복습 시험 "+n+"회").width;fs(0,25);x.fillText("  (특별회 · "+ids.length+"문제 · "+ids.length+"분)",mx+w,my+11);x.fillText("이름 _________  답은 문제 번호 옆에 표시하세요.",mx,my+58);top=my+118;}x.fillStyle="#999";x.fillRect(W/2-1,top,2,H-my-top);x.fillStyle="#000";col=0;y=top;};
+  const flush=()=>new Promise((ok,no)=>cv.toBlob(b=>b?b.arrayBuffer().then(a=>{jp.push(new Uint8Array(a));ok();},no):no(new Error("pdf")),"image/jpeg",.85));
+  fresh(true);
+  for(let i=0;i<ids.length;i++){const q=Q[ids[i]],ops=[];let h=0;const line=(t,dx)=>{ops.push(["t",t,dx,h]);h+=L;};fs(0,27);
+    wrap((i+1)+". "+q.q+" [의지\u00a0"+q.id+"]",cw).forEach(t=>line(t,0));
+    for(const id of[q.img?q.id:0,q.img2?q.id+1000:0]){if(!id)continue;const u=await qimgUrl(id),im=await new Promise((ok,no)=>{const e=new Image();e.onload=()=>ok(e);e.onerror=()=>no(new Error("img"));e.src=u;});const k=Math.min(cw*.72/im.width,410/im.height);ops.push(["i",im,h+6,im.width*k,im.height*k]);h+=im.height*k+16;}
+    if(q.box.length){const h0=h;h+=10;for(const b of q.box)wrap(b,cw-40).forEach(t=>line(t,20));h+=8;ops.push(["b",h0+2,h-h0-4]);h+=8;}
+    q.opts.forEach((o,k)=>wrap(o,cw-54).forEach((t,j)=>{if(!j)ops.push(["t",C[k],12,h]);line(t,50);}));
+    if(y>top&&y+h>H-my){if(col){await flush();fresh(false);}else{col=1;y=top;}}
+    const X=mx+(col?cw+gap:0);fs(0,27);for(const o of ops){if(o[0]==="t")x.fillText(o[1],X+o[2],y+o[3]);else if(o[0]==="i")x.drawImage(o[1],X,y+o[2],o[3],o[4]);else{x.strokeStyle="#333";x.lineWidth=2;x.strokeRect(X,y+o[1],cw,o[2]);}}y+=h+34;}
+  await flush();const te=new TextEncoder(),P=[],off=[];let len=0;const w=d=>{const b=typeof d==="string"?te.encode(d):d;P.push(b);len+=b.length;},ob=(k,d)=>{off[k]=len;w(k+" 0 obj\n"+d);};
+  w("%PDF-1.4\n");ob(1,"<</Type/Catalog/Pages 2 0 R>>\nendobj\n");ob(2,`<</Type/Pages/Count ${jp.length}/Kids[${jp.map((_,i)=>3+i*3+" 0 R").join(" ")}]>>\nendobj\n`);
+  jp.forEach((b,i)=>{const k=3+i*3,c="q 595.28 0 0 841.89 0 0 cm /I Do Q";ob(k,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>\nendobj\n`);ob(k+1,`<</Length ${c.length}>>\nstream\n${c}\nendstream\nendobj\n`);ob(k+2,`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>\nstream\n`);w(b);w("\nendstream\nendobj\n");});
+  const xr=len;w(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(P,{type:"application/pdf"});}
+async function sheetBlob(n){if(n>NS9)return spPdf(n);return await ghBlob("chim-sheets/n9-"+n+".pdf","application/pdf");}
+async function savePdf(n,b){if(!dl||b.disabled)return;b.disabled=true;try{const blob=await sheetBlob(n);await dl.save({filename:n>NS9?"침구_복습시험지_특별회_"+n+"회.pdf":"침구_복습시험지_9회중_"+n+"회.pdf",data:blob});}catch(e){if(!(e&&e.code==="declined")){b.title="받지 못했습니다";b.style.color="var(--bad)";}}b.disabled=false;}
 document.addEventListener("click",e=>{const k=e.target.closest("[data-sel]");if(k&&V.v==="home"){V.sel=Number(k.dataset.sel);viewSave();render();return;}const b=e.target.closest("[data-pdf]");if(b)savePdf(Number(b.dataset.pdf),b);});
 
 /* ---------- 채점 ---------- */
 let G=null;
 function startGrade(n){const a=S.attempts[n];G={n,files:[],busy:false,msg:"",ans:a?Object.assign({},a.ans):{},conf:a?JSON.parse(JSON.stringify(a.conf||{})):{},unsure:{},open:{},read:!!a};go({v:"grade",n});}
 function renderGrade(){if(!G||G.n!==V.n){const a=S.attempts[V.n];G={n:V.n,files:[],busy:false,msg:"",ans:a?Object.assign({},a.ans):{},conf:a?JSON.parse(JSON.stringify(a.conf||{})):{},unsure:{},open:{},read:!!a};}
-  const ids=setIds(G.n);let grid="";
+  spLock(G.n);const ids=setIds(G.n);let grid="";
   ids.forEach((id,i)=>{const my=G.ans[id]||0,cf=G.conf[id]||[];let b="";
     for(let k=1;k<=5;k++)b+=`<button type="button" class="${cf.includes(k)?"cf":""}" aria-pressed="${my===k}" data-g="a" data-id="${id}" data-k="${k}" aria-label="${i+1}번 답 ${k}">${k}</button>`;
     let cfrow="";if(G.open[id]){cfrow=`<div class="g" style="grid-column:1/-1;border-style:dashed"><span class="small muted" style="margin:0 6px">${i+1}번 헷갈린 선지</span>`;for(let k=1;k<=5;k++)cfrow+=`<button type="button" aria-pressed="${cf.includes(k)}" data-g="c" data-id="${id}" data-k="${k}">${k}</button>`;cfrow+=`</div>`;}
@@ -510,9 +578,9 @@ async function readMarks(){if(G.busy||!sample)return;G.busy=true;G.msg="파일�
 function confirmGrade(){const n=G.n,ids=setIds(n),old=S.attempts[n];
   const a={ans:{},conf:{},dk:Object.assign({},G.dk||(old&&old.dk)||{}),done:(old&&old.done)||{},said:G.said||(old&&old.said)||{},tut:G.said?{}:((old&&old.tut)||{}),spent:G.spent||(old&&old.spent)||{},el:G.el||(old&&old.el)||0,pos:0,graded:now(),comment:"",at:0};
   for(const id of ids){if(G.ans[id])a.ans[id]=G.ans[id];if(G.conf[id]&&G.conf[id].length)a.conf[id]=G.conf[id];}
-  S.attempts[n]=a;saveAttempt(n);
+  if(n>NS9)a.ids=ids.slice();S.attempts[n]=a;saveAttempt(n);
   for(const id of ids){const st=stat(a,id);if(!st.right||st.conf||a.dk[id]){const it=S.review.items[id]||{why:{}};it.set=n;it.cleared=false;it.added=now();it.why=Object.assign({},it.why,{wrong:!st.right,conf:st.conf,dk:!!a.dk[id]});S.review.items[id]=it;}}
-  saveReview();G=null;go({v:"result",n});}
+  saveReview();spEnsure();G=null;go({v:"result",n});}
 
 /* ---------- 결과 ---------- */
 function lawRows(a,ids){const m={};for(const id of ids){const l=Q[id].law;m[l]=m[l]||[0,0];m[l][1]++;if(a.ans[id]===Q[id].ans)m[l][0]++;}return m;}
@@ -664,12 +732,12 @@ ${ch.msgs.map(m=>(m.r==="u"?"학생: ":"선생님: ")+m.t).join("\n")}`,{modelTi
 
 /* ---------- 앱에서 풀기 ---------- */
 let DT="#ask", memoAuto=false;
-function draftOf(n){if(!S.drafts)S.drafts={};if(!S.drafts[n])S.drafts[n]={ans:{},conf:{},i:0,at:0};return S.drafts[n];}
+function draftOf(n){if(!S.drafts)S.drafts={};if(!S.drafts[n])S.drafts[n]=Object.assign({ans:{},conf:{},i:0,at:0},n>NS9?{ids:setIds(n).slice(),st:now()}:{});return S.drafts[n];}
 const saveDraft=n=>put("draft-"+n,S.drafts[n]);
 function addMemo(id,text,n){text=text.trim();if(!text)return;const ch=chatOf(id);ch.memos=(ch.memos||[]).concat({t:text.slice(0,1000),at:now()});saveChat(id);
   const it=S.review.items[id]||{why:{}};it.set=it.set||n;it.cleared=false;it.added=it.added||now();it.why=Object.assign({},it.why,{memo:true});S.review.items[id]=it;saveReview();badges();}
 function saveMemoNow(){const ta=$("#memo");if(!ta||!curStudy)return;const t=ta.value.trim();if(!t)return;addMemo(curStudy.id,t,V.n);ta.value="";ta.hidden=true;dBase="";paintMemos();}
-function paintMemos(){const el=$("#memolist");if(!el||!curStudy)return;const ms=(S.chats[curStudy.id]&&S.chats[curStudy.id].memos)||[];el.textContent="";ms.forEach((m,i)=>{const d=document.createElement("div"),sp=document.createElement("span");sp.textContent=m.t;d.appendChild(sp);for(const [k,lab,tx] of [["me","메모 고치기","✎"],["md","메모 지우기","✕"]]){const b=document.createElement("button");b.type="button";b.className="mb";b.dataset[k]=i;b.setAttribute("aria-label",lab);b.textContent=tx;d.appendChild(b);}el.appendChild(d);});const hd=$("#memohead");if(hd)hd.hidden=!ms.length;}
+function paintMemos(){const el=$("#memolist");if(!el||!curStudy)return;const ms=(S.chats[curStudy.id]&&S.chats[curStudy.id].memos)||[];el.textContent="";/* 특별회를 푸는 동안에는 전에 남긴 메모를 가림(답이 보일 수 있어서). 해설에서는 다 보임 */const st0=V.v==="solve"&&V.n>NS9&&S.drafts[V.n]&&S.drafts[V.n].st||0;ms.forEach((m,i)=>{if((m.at||0)<st0)return;const d=document.createElement("div"),sp=document.createElement("span");sp.textContent=m.t;d.appendChild(sp);for(const [k,lab,tx] of [["me","메모 고치기","✎"],["md","메모 지우기","✕"]]){const b=document.createElement("button");b.type="button";b.className="mb";b.dataset[k]=i;b.setAttribute("aria-label",lab);b.textContent=tx;d.appendChild(b);}el.appendChild(d);});const hd=$("#memohead");if(hd)hd.hidden=!ms.length;}
 function wireMic(ta,mic){if(!dict){mic.hidden=true;return;}mic.hidden=false;mic.onclick=()=>{if(dictOn){dict.stop().catch(()=>{});}else{talkEnd();dBase=ta.value.trim();dPrev=ta.value;dictCancel=false;memoAuto=DT==="#memo";dict.start().catch(e=>{memoAuto=false;const x=$("#askmsg");if(x)x.textContent=e&&e.code==="no_key"?"API 연결하기에서 OpenAI 키를 넣어 주세요.":"마이크를 쓸 수 없습니다. 브라우저에서 마이크 사용을 허용해 주세요.";});}};}
 function renderSolve(){const n=V.n,ids=setIds(n),d=draftOf(n);let i=Math.min(Math.max(V.i==null?(d.i||0):V.i,0),ids.length-1);V.i=i;d.i=i;viewSave();
   const id=ids[i],q=Q[id],my=d.ans[id]||0,cf=d.conf[id]||[],filled=ids.filter(x=>d.ans[x]).length;curStudy={id,my,cf,mode:"solve"};DT="#memo";
@@ -762,7 +830,7 @@ async function talkEnd(){if(talk.timer){clearTimeout(talk.timer);talk.timer=null
   talk.pend.push(REC.stt(blob).then(t=>{t=(t||"").trim();if(!t)return;const d=S.drafts&&S.drafts[n],tgt=d||S.attempts[n];if(!tgt)return;tgt.said=tgt.said||{};tgt.said[id]=((tgt.said[id]?tgt.said[id]+" ":"")+t).slice(0,3000);if(d)saveDraft(n);else saveAttempt(n);}).catch(()=>{}));}
 async function talkBegin(id){const d=S.drafts&&S.drafts[V.n];if(!REC||!d||d.talkOff||dictOn)return;const left=60000-((d.spent&&d.spent[id])||0);if(left<3000)return;try{await REC.start();}catch(e){d.talkOff=true;paintRec(false);return;}talk.id=id;talk.n=V.n;paintRec(true);talk.timer=setTimeout(talkEnd,left);}
 function talkSwitch(id){if(talk.cur===id)return;talk.cur=id;talkEnd().then(()=>{if(V.v==="solve"&&curStudy&&curStudy.id===id&&talk.cur===id)talkBegin(id);});}
-const saidOf=id=>{for(const a of Object.values(S.attempts))if(a&&a.said&&a.said[id])return a;return null;};
+const saidOf=id=>{for(const a of Object.values(S.attempts).reverse())if(a&&a.said&&a.said[id])return a;return null;};
 /* 녹음 원본 보관 (이 기기 안) */
 const AU={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open("bonc-audio",1);r.onupgradeneeded=()=>{const st=r.result.createObjectStore("clips",{keyPath:"t"});st.createIndex("k","k");};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
   async put(n,id,blob){try{const d=await this.open();await new Promise((res,rej)=>{const tx=d.transaction("clips","readwrite");tx.objectStore("clips").put({t:Date.now()+Math.random(),k:n+"|"+id,n,id,blob});tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}catch(e){}},
@@ -819,7 +887,8 @@ function whyChips(w){return(w.wrong?`<span class="chip bad">오답</span>`:"")+(
 const tbHTML=q=>(q.tb||[]).map((t,i)=>`<details class="extra jt"${i||q.cn?"":" open"}><summary>${q.cn?"의지 표 그대로: ":""}${esc(t.t)}</summary><div class="jtw"><table>${t.r.map((r,a)=>`<tr>${r.map((c,b)=>`<${a&&b?"td":"th"}>${esc(c).replace(/==(.*?)==/g,"<mark>$1</mark>")}</${a&&b?"td":"th"}>`).join("")}</tr>`).join("")}</table></div></details>`).join("");
 const tbText=q=>(q.tb||[]).length?"\n[의지 표] "+q.tb.map(t=>t.t+"\n"+t.r.map(r=>r.join(" | ")).join("\n")).join("\n").replace(/==/g,"").slice(0,1800):"";
 const srcHTML=q=>(q.et||(q.mu&&q.mu.length))?`<div class="src">${(q.lk||[]).length?`<span class="etc lk">${esc(q.lk.join(" · "))}</span>`:""}${q.et?`<span class="etc ${q.et.includes("없음")?"no":""}">${esc(q.et)}</span>`:""}${(q.mu||[]).map(m=>`<span class="muc"><b>무조건 법</b> ${esc(m)}</span>`).join("")}</div>`:"";
-function memList(){const out=[];for(const n of Object.keys(S.attempts)){const a=S.attempts[n];if(!a||!a.graded)continue;setIds(Number(n)).forEach((id,i)=>{const q=Q[id];if(!q)return;const w=a.ans[id]!==q.ans,sh=(a.dk&&a.dk[id])||(a.conf&&a.conf[id]&&a.conf[id].length);if(!w&&!sh)return;const t=(a.tut&&a.tut[id]&&a.tut[id].m)||q.pt||"";if(t)out.push({n:Number(n),i,q,w,t});});}return out.sort((x,y)=>x.q.id-y.q.id);}
+function memList(){const out=[];for(const n of Object.keys(S.attempts)){const a=S.attempts[n];if(!a||!a.graded)continue;setIds(Number(n)).forEach((id,i)=>{const q=Q[id];if(!q)return;const w=a.ans[id]!==q.ans,sh=(a.dk&&a.dk[id])||(a.conf&&a.conf[id]&&a.conf[id].length);if(!w&&!sh)return;const t=(a.tut&&a.tut[id]&&a.tut[id].m)||q.pt||"";if(t)out.push({n:Number(n),i,q,w,t});});}
+  const la={},g=m=>S.attempts[m.n].graded;for(const m of out){const o=la[m.q.id];if(!o||g(m)>g(o))la[m.q.id]=m;}return Object.values(la).sort((x,y)=>x.q.id-y.q.id);}
 function renderReview(){const ids=activeReview().sort((a,b)=>(S.review.items[b].added||0)-(S.review.items[a].added||0));
   const done=Object.keys(S.review.items).length-ids.length,mem=memList(),tab=V.tab==="mem";
   const seg=`<div class="seg" role="tablist" aria-label="복습함 보기"><button type="button" role="tab" aria-selected="${!tab}" class="${tab?"":"on"}" data-rtab="">문제 ${ids.length}</button><button type="button" role="tab" aria-selected="${tab}" class="${tab?"on":""}" data-rtab="mem">외울 것 ${mem.length+hlIds().length}</button></div>`;
@@ -877,7 +946,7 @@ ${rows}`,{cache:false,onText:({text})=>{tx.textContent=text;}});
 function render(){if(V.v!=="solve"){talk.cur=0;talkEnd();tickStop();}document.body.classList.toggle("exam",V.v==="solve");document.body.classList.toggle("atmenu",!["home","review","notes","rv","sheet","solve","grade","result","study"].includes(V.v));curStudy=null;if(!loaded)return;
   if(V.v==="sheet")renderSheet();else if(V.v==="solve")renderSolve();else if(V.v==="grade")renderGrade();else if(V.v==="result")renderResult();else if(V.v==="study")renderStudy();
   else if(V.v==="review")renderReview();else if(V.v==="rv")renderRv();else if(V.v==="notes")renderNotes();else if(V.v==="home")renderHome();else{V={v:"menu"};renderMenu();}
-  badges();fillQImgs();document.documentElement.style.setProperty("--ns",NS);hlInit();}
+  badges();fillQImgs();document.documentElement.style.setProperty("--ns",(k=>k>10?8:k)(Math.min(NS+1,NSMAX)));hlInit();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-act],[data-g],[data-rv],[data-pick],[data-rx],[data-s]");if(!t||t.disabled)return;
   if(t.dataset.s&&V.v==="solve"){solveTap(t);return;}
   if(t.dataset.go){stopAll();if(V.v==="solve")saveMemoNow();go({v:t.dataset.go});return;}
@@ -932,7 +1001,7 @@ function syMerge(L,R){const o=JSON.parse(JSON.stringify(L)),big=(a,b)=>JSON.stri
   for(const n in R.drafts||{}){const a=o.drafts[n],b=R.drafts[n];if(b){const z=v=>JSON.stringify(Object.assign({},v,{x:0})).length;o.drafts[n]=!a?b:z(a)>=z(b)?a:b;}}
   for(const id in R.chats||{}){const a=o.chats[id],b=R.chats[id];if(b)o.chats[id]=!a?b:big(a,b);}
   const ri=(R.review&&R.review.items)||{};for(const id in ri){const a=o.review.items[id];o.review.items[id]=!a?ri[id]:big(a,ri[id]);}
-  if(!o.digest&&R.digest)o.digest=R.digest;hlMerge(o,R);return o;}
+  if(!o.digest&&R.digest)o.digest=R.digest;hlMerge(o,R);spMerge(o,R);return o;}
 async function sySync(tries){const k=keys();if(!k.gh||!k.pass||SY.busy||!loaded)return;SY.busy=true;clearTimeout(SY.t);try{
     const r=await syApi("GET");let remote=null;
     if(r.status===200){const j=await r.json();SY.sha=j.sha;let c=j.content;if(!c){const b=await fetch("https://api.github.com/repos/"+GH_REPO+"/git/blobs/"+j.sha,{headers:{Authorization:"Bearer "+k.gh}});c=(await b.json()).content;}try{remote=await syDec(c);}catch(e){sySet("올라가 있는 기록을 열지 못했습니다.");return;}}
@@ -941,7 +1010,7 @@ async function sySync(tries){const k=keys();if(!k.gh||!k.pass||SY.busy||!loaded)
     if(remote&&remote.rev>base){
       if(lr>base){S=Object.assign(S,syMerge(S,remote.S));push=true;}
       else{S=Object.assign({attempts:{},review:{items:{},at:0},chats:{},drafts:{},digest:null},remote.S);localStorage.setItem(LS+"-rev",remote.rev);localStorage.setItem(LS+"-base",remote.rev);}
-      syRaw();const ta=document.querySelector("textarea");if(!["solve","grade"].includes(V.v)&&!(ta&&ta.value)&&!document.querySelector("dialog[open]:not(#syncdlg)")&&!(window.INK&&INK.drawing()))render();
+      syRaw();spEnsure();const ta=document.querySelector("textarea");if(!["solve","grade"].includes(V.v)&&!(ta&&ta.value)&&!document.querySelector("dialog[open]:not(#syncdlg)")&&!(window.INK&&INK.drawing()))render();
     }else if(lr>base||!remote)push=true;
     if(push){const rev=Math.max(Date.now(),lr),body={message:"sync",branch:GH_BR,content:await syEnc({rev,S})};if(SY.sha)body.sha=SY.sha;const p=await syApi("PUT",body);
       if(p.status===409||p.status===422){SY.busy=false;if((tries||0)<2)return sySync((tries||0)+1);throw 0;}if(p.status===404){sySet("토큰에 bokseup-data 저장소가 들어 있지 않습니다. 토큰을 새로 만들 때 Only select repositories에서 bokseup-data를 골라 주세요.");return;}if(!p.ok)throw 0;
@@ -974,7 +1043,7 @@ async function loadQ(){const QK="chim-q-v1";let arr=null;let c=null;try{c=await 
   if(keys().gh){try{const r=await ghRaw("chim-questions.json");if(r.ok){const t=await r.text();arr=JSON.parse(t);try{if(c)await c.put(QK,new Response(t));}catch(e){}}}catch(e){}}
   if(!arr&&c){try{const h=await c.match(QK);if(h)arr=JSON.parse(await h.text());}catch(e){}}
   if(!arr)throw new Error(keys().gh?"nofetch":"nogh");
-  Q={};for(const q of arr)Q[q.id]=q;loaded=true;if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=NS))V={v:"home"};let up=null;try{up=JSON.parse(sessionStorage.getItem("updat")||"null");sessionStorage.removeItem("updat");}catch(e){}if(V.v==="rv")V.pick=up&&up.v==="rv"&&up.id===V.id?up.pick||0:0;render();if(up&&up.v===V.v&&up.y)window.scrollTo(0,up.y);}
+  Q={};for(const q of arr)Q[q.id]=q;loaded=true;spEnsure();if(["grade","result","study","sheet","solve"].includes(V.v)&&!(V.n>=1&&V.n<=NS))V={v:"home"};let up=null;try{up=JSON.parse(sessionStorage.getItem("updat")||"null");sessionStorage.removeItem("updat");}catch(e){}if(V.v==="rv")V.pick=up&&up.v==="rv"&&up.id===V.id?up.pick||0:0;render();if(up&&up.v===V.v&&up.y)window.scrollTo(0,up.y);}
 function openApi(msg){const k=keys();$("#k-pass").value=k.pass;$("#k-claude").value=k.claude;$("#k-openai").value=k.openai;$("#k-ai").value=k.ai;costLine();$("#k-ai").onchange=async e=>{if(e.target.value!=="claude")return;const v=await aiAsk("GPT보다 약 2배 비쌉니다 (Claude Opus 5.6)","토큰 단가가 GPT-6.2 Sol의 2배입니다. Claude 키와 크레딧이 있어야 하고, 없으면 GPT로 이어서 만듭니다.",[["gpt","GPT 그대로 쓰기 (추천)"],["claude","Claude로 바꾸기"]]);$("#k-ai").value=v==="claude"?"claude":"gpt";};$("#k-model").value=k.model;$("#k-effort").value=k.effort;$("#k-fast").value=k.fast;$("#k-stt").value=k.stt;$("#apimsg").textContent=msg||"";const d=$("#apidlg");if(!d.open)d.showModal();}
 function readApi(){const v=id=>$("#"+id).value.trim();localStorage.setItem(KEYS_LS,JSON.stringify({pass:v("k-pass"),claude:v("k-claude"),openai:v("k-openai"),model:v("k-model"),effort:v("k-effort"),fast:v("k-fast"),stt:v("k-stt"),gh:keys().gh,ai:$("#k-ai").value,gpt:keys().gpt}));sample=mkSample();sampleOff=!sample;imgOff=false;}
 $("#apibtn").onclick=()=>openApi("");$("#apiclose").onclick=()=>$("#apidlg").close();
@@ -992,7 +1061,7 @@ $("#invshare").onclick=()=>{navigator.share({title:"침구 복습 시험",url:$(
 loadQ().catch(e=>{$("#app").innerHTML=keys().gh?`<p class="card">침구 문제를 받지 못했습니다. 인터넷에 연결된 상태에서 다시 열어 주세요.</p>`:`<p class="card">침구 문제는 기록 동기화가 켜진 기기에서 열립니다. 법규나 본초 앱에서 기록 동기화를 먼저 켠 뒤 다시 열어 주세요.</p>`;});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1230-191257";
+const APPVER="1230-192357";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||Object.values(FO).some(w=>!w.err)||(typeof G!=="undefined"&&G&&G.busy)||(window.INK&&INK.busy()))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}try{sessionStorage.setItem("updat",JSON.stringify({v:V.v,id:V.id,pick:V.pick||0,y:window.scrollY}));}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
