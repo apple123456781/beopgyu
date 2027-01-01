@@ -79,10 +79,11 @@ a{color:var(--ac)}
 <p class="mut" style="margin-top:14px">처음부터 다시 하려면 <button type="button" class="ghost" id="resetbtn" style="padding:0;min-height:0">회독 기록 지우기</button></p>
 </form></dialog>
 <script src="../memo-pairs.js"></script>
+<script src="../memo-pics.js"></script>
 <script src="memo.js"></script>
 <script>
 "use strict";
-const APPVER="20270101185654",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20270101191205",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
