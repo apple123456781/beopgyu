@@ -244,6 +244,7 @@ textarea.dump{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 </main>
 
 <script src="../ink.js"></script>
+<script src="../memo.js"></script>
 <script src="../ai.js"></script>
 <script>
 "use strict";
@@ -410,7 +411,7 @@ function aiMsg(e){const c=e&&e.code;if(c==="cancelled"||c==="left")return"";if(c
 
 /* ---------- 홈 ---------- */
 function chartSVG(){
-  const W=520,H=(innerWidth<=640?Math.max(190,Math.round((innerHeight-500)*520/Math.max(240,innerWidth-64))):190),L=40,R=16,T=24,B=34,pw=W-L-R,ph=H-T-B;const x=i=>L+pw*(i-1)/Math.max(1,NS-1),y=p=>T+ph*(1-p/100);
+  const W=520,H=(innerWidth<=640?Math.max(190,Math.round((innerHeight-556)*520/Math.max(240,innerWidth-64))):190),L=40,R=16,T=24,B=34,pw=W-L-R,ph=H-T-B;const x=i=>L+pw*(i-1)/Math.max(1,NS-1),y=p=>T+ph*(1-p/100);
   let g="";for(const p of[0,50,100])g+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(p)+4}" text-anchor="end">${p}%</text>`;
   const pts=[];for(let i=1;i<=NS;i++){const a=S.attempts[i];g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle">${i}회</text>`;if(a&&a.graded){const sc=score(a,setIds(i));pts.push([i,sc]);}else g+=`<circle cx="${x(i)}" cy="${y(0)}" r="3.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>`;}
   if(pts.length>1)g+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>x(p[0])+","+y(p[1]/setIds(p[0]).length*100)).join(" ")}"/>`;
@@ -986,10 +987,11 @@ $("#invshare").onclick=()=>{navigator.share({title:"상한 복습 시험",url:$(
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;btn.hidden=false;});window.addEventListener("appinstalled",()=>{btn.hidden=true;});
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios)btn.hidden=false;
   btn.onclick=()=>{if(ev){ev.prompt();ev=null;}else $("#instdlg").showModal();};$("#instclose").onclick=()=>$("#instdlg").close();})();
+if(window.MZ)MZ.init();
 loadQ().catch(()=>{$("#app").innerHTML=`<p class="card">처음 쓰는 기기입니다. <b>API 연결하기</b>를 눌러 앱 암호와 키를 넣어 주세요.</p>`;openApi(keys().pass?"앱 암호가 맞지 않거나 문제 파일을 불러오지 못했습니다.":"");});
 $("#setdlg").addEventListener("click",e=>{if(e.target.closest("#apibtn,#invbtn,#instbtn,#syncbtn"))$("#setdlg").close();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
-const APPVER="1225-205754";
+const APPVER="0101-183306";
 async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.now(),{cache:"no-store"})).text()).trim();if(!v||v===APPVER)return;let tried="";try{tried=sessionStorage.getItem("updv")||"";}catch(e){}if(tried===v)return;const ta=document.querySelector("textarea");if(["solve","grade"].includes(V.v)||(ta&&ta.value)||document.querySelector("dialog[open]")||(typeof ctl!=="undefined"&&ctl)||Object.values(FO).some(w=>!w.err)||(typeof G!=="undefined"&&G&&G.busy)||(window.INK&&INK.busy()))return;try{sessionStorage.setItem("updv",v);}catch(e){}try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}try{sessionStorage.setItem("updat",JSON.stringify({v:V.v,id:V.id,pick:V.pick||0,y:window.scrollY}));}catch(e){}location.replace(location.pathname+"?v="+v+location.hash);}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer();});setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer();});
