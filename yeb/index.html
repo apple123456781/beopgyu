@@ -78,9 +78,10 @@ a{color:var(--ac)}
 <div class="row"><button type="button" id="setclose">닫기</button><button class="pri" id="setsave" value="ok">저장</button></div>
 <p class="mut" style="margin-top:14px">처음부터 다시 하려면 <button type="button" class="ghost" id="resetbtn" style="padding:0;min-height:0">회독 기록 지우기</button></p>
 </form></dialog>
+<script src="memo.js"></script>
 <script>
 "use strict";
-const APPVER="20261225192934",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
+const APPVER="20270101183653",KEYS_LS="beopgyu-keys-v1",LS="yeb-run-v1",GH_REPO="apple123456781/bokseup-data",GH_PATH=LS+".json";
 const DEF={model:"claude-fable-5-2",fast:"claude-haiku-5-5",stt:"gpt-transcribe"};
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -639,7 +640,8 @@ async function checkVer(){try{const v=(await(await fetch("version.txt?t="+Date.n
 setInterval(()=>{if(document.visibilityState==="visible")checkVer();},120000);
 /* ---------- 시작 ---------- */
 async function boot(){const raw=await dec("data.enc");D=JSON.parse(new TextDecoder().decode(raw));load();loadQT();if(S.cur>=D.blocks.length)S.cur=D.blocks.length-1;
-  if(S.phase==="read"||S.phase==="quiz"||S.phase==="review")resume();else if(S.phase==="fin")fin();else home();sySync();checkVer();}
+  if(S.phase==="read"||S.phase==="quiz"||S.phase==="review")resume();else if(S.phase==="fin")fin();else home();if(typeof YMZ!=="undefined")YMZ.back();sySync();checkVer();}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(typeof YMZ!=="undefined")YMZ.init();
 boot().catch(()=>{cKey=null;D=null;app.innerHTML='<main><h1>예방 의지 회독</h1><p class="mut">앱 암호가 필요합니다. 다른 과목 앱과 같은 암호입니다.</p><button class="pri" id="pw">암호 넣기</button></main>';$("#pw").onclick=()=>openSet("");openSet("");});
 </script></body></html>
