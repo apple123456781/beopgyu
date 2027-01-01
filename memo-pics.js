@@ -1,5 +1,5 @@
 /* 「외울 것」 카드의 사진. 여기에는 파일 이름과 짧은 설명만 있고, 사진 파일은 비공개 저장소(bokseup-data/mz-pics)에 있음.
-   [파일, 설명, 어디서 온 그림인지, 붙는 의지 문제 번호들]. 책 사진은 설명·특징을 책 글과 맞춰 봄. 혈자리의 빨간 동그라미는 찾기 쉽게 덧그린 것 */
+   [파일, 설명, 어디서 온 그림인지, 붙는 의지 문제 번호들, 1이면 맨 앞에 놓고 해설에도 보임]. 책 사진은 설명·특징을 책 글과 맞춰 봄. 혈자리의 빨간 동그라미는 찾기 쉽게 덧그린 것 */
 const MZPICS={
 chim:(()=>{const R=(n,t,pg,i)=>["p"+String(n).padStart(3,"0"),t,"의련플러스 "+pg+"쪽 사진 "+n,i],V=(n,t,pg,i)=>["v"+String(n).padStart(3,"0"),t,"의련플러스 "+pg+"쪽 영상 "+n,i];return[
 ["u16k","위양(빨간 동그라미): 오금 가운데 위중의 바로 바깥쪽","의지 16쪽",[14]],["u13l","족삼리 → 상거허 → 하거허","의지 13쪽",[14]],
@@ -21,7 +21,8 @@ R(100,"골관절염 손: 손가락 끝마디와 중간마디",59,[159]),R(103,"�
 R(118,"시상출혈 CT",62,[169]),R(121,"지주막하출혈 CT: 별 모양",63,[170]),
 ["u19h","풍지(빨간 동그라미): 뒷목 머리카락 아래","의지 19쪽",[183]],["u25","염천: 턱 바로 아래, 천돌 위","의지 25쪽",[172,216]],
 ["u24b","신맥(빨간 동그라미): 바깥쪽 복사뼈 아래, 양교맥","의지 24쪽",[229]],["u24a","조해(빨간 동그라미): 안쪽 복사뼈 아래, 음교맥","의지 24쪽",[229]],
-["wgvb","인중(水溝, 빨간 동그라미): 코와 윗입술 사이","Wellcome Collection, 1537년 중국 목판화, 공공 저작물",[266]],["wgva","소료(素髎, 빨간 동그라미): 코끝","Wellcome Collection, 1537년 중국 목판화, 공공 저작물",[275]],["u12b","영향(빨간 동그라미): 콧방울 옆","의지 12쪽",[275]]];})(),
+["wgvb","인중(水溝, 빨간 동그라미): 코와 윗입술 사이","Wellcome Collection, 1537년 중국 목판화, 공공 저작물",[266]],["wgva","소료(素髎, 빨간 동그라미): 코끝","Wellcome Collection, 1537년 중국 목판화, 공공 저작물",[275]],["u12b","영향(빨간 동그라미): 콧방울 옆","의지 12쪽",[275]],
+["gu9","구침 모형: 여섯 번째가 원리침","이름을 직접 쓴 사진",[30],1]];})(),
 buin:(()=>{const B=(n,t,pg,i)=>["b"+String(n).padStart(3,"0"),t,"의련플러스 "+pg+"쪽 사진 "+n,i];return[
 B(10,"임신 5주: 이중고리 징후",140,[10]),B(11,"임신 7주: 태아 심박동 확인 가능",140,[10,27]),B(14,"자궁내막증식증: 내막이 두껍고 경계가 또렷",141,[33,55]),
 B(21,"골반울혈: 늘어난 왼쪽 골반 정맥",142,[58,74,101]),B(17,"자궁내막증: 난소의 낭성 낮은 메아리",141,[62,65,134]),B(15,"자궁내막증 MRI: 자궁 뒤쪽",141,[65]),B(19,"자궁샘근육증: 자궁이 전체로 커지고 음영 줄무늬",142,[72]),B(18,"자궁샘근육증: 경계가 흐림",141,[72]),
@@ -35,7 +36,7 @@ yeb:{1:["2.0"],5:["2.0"],8:["2.0"],2:["3.0"],3:["2.0"],13:["10.0"],15:["9.0"],16
 /* ---------- 사진 그리기 (모든 과목 공통). 비공개 저장소에서 받아 기기에 저장해 두고, 화면 가까이 왔을 때만 불러옴 ---------- */
 const MZP=(()=>{
 /* 가로로 길거나 글씨가 든 그림은 한 줄을 다 씀(가로세로 비율). 점막 사진은 접어 두고 눌러야 보임 */
-const WIDE={"b010":"402/209","b011":"401/208","b018":"397/185","b026":"420/209","e133":"403/215","e138b":"766/215","e163a":"735/259","e163c":"237/181","p028":"269/145","p056":"288/133","u13f":"796/262","u13l":"366/189","u17l":"764/1162","u19h":"762/538","u24a":"560/236","u24b":"624/236","u71":"806/774","u76":"774/850","u77":"1386/526","u73a":"698/606","u73b":"698/606"},FOLD=new Set(["b025","b026","b027","b028","b031","b038","b054"]),U={};
+const WIDE={"gu9":"1156/893","b010":"402/209","b011":"401/208","b018":"397/185","b026":"420/209","e133":"403/215","e138b":"766/215","e163a":"735/259","e163c":"237/181","p028":"269/145","p056":"288/133","u13f":"796/262","u13l":"366/189","u17l":"764/1162","u19h":"762/538","u24a":"560/236","u24b":"624/236","u71":"806/774","u76":"774/850","u77":"1386/526","u73a":"698/606","u73b":"698/606"},FOLD=new Set(["b025","b026","b027","b028","b031","b038","b054"]),U={};
 const E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function file(n){let c=null;const ck="mz-pics/"+n;try{c=await caches.open("mz-pics-v1");const h=await c.match(ck);if(h)return URL.createObjectURL(await h.blob());}catch(e){}
   let r=null;for(const ref of["claude/project-thread-k9cbft","main"]){r=await fetch("https://api.github.com/repos/apple123456781/bokseup-data/contents/mz-pics/"+n+".jpg?ref="+encodeURIComponent(ref),{headers:{Authorization:"Bearer "+keys().gh,Accept:"application/vnd.github.raw+json"}});if(r.ok)break;}
@@ -53,7 +54,7 @@ function big(f){const im=f.querySelector("img");if(!im)return;if(!im.src){put(im
   const cl=()=>{o.remove();removeEventListener("keydown",ky,true);f.querySelector(".mzpi").focus({preventScroll:true});},ky=e=>{if(e.key==="Escape"){e.preventDefault();cl();}};
   o.addEventListener("click",e=>{e.stopPropagation();if(e.target.closest(".mzoi img")){o.classList.toggle("z");return;}if(!e.target.closest("p"))cl();});addEventListener("keydown",ky,true);document.body.appendChild(o);o.querySelector(".mzox").focus({preventScroll:true});}
 /* 가려진 칸이면 원래 가리기 동작에 맡기고, 보이는 사진이면 크게 */
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mzp]");if(!b)return;const h=b.closest(".hz,.yhz");if(h&&!h.classList.contains("s")&&h.closest(".mzhide,.hd"))return;e.stopPropagation();big(b.closest(".mzpf"));},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mzp]");if(!b)return;if(e.pointerType==="pen"&&b.closest(".inkon"))return;const h=b.closest(".hz,.yhz");if(h&&!h.classList.contains("s")&&h.closest(".mzhide,.hd"))return;e.stopPropagation();big(b.closest(".mzpf"));},true);
 const st=document.createElement("style");st.textContent=`.mzph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}.mzph.one{grid-template-columns:minmax(0,1fr)}.mzpf{min-width:0}.mzpf.w{grid-column:1/-1}.mzpf .hz,.mzpf .yhz{display:block;height:100%}
 .mzpi{display:block;width:100%;height:150px;padding:0;margin:0;border:1px solid #e2e2ea;border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;position:relative}.one .mzpi{height:200px}.mzpi img{display:block;width:100%;height:100%;object-fit:contain}.mzpi img:not([src]){opacity:0}
 .mzpi.bad::after{content:"사진을 못 받았어요. 누르면 다시 받아요.";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#6b6b76;padding:10px;text-align:center}

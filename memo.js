@@ -105,8 +105,10 @@ const enS2=t=>esc(t).replace(/\([^()가-힣]*[a-z][^()가-힣]*\)/gi,x=>`<small>
 /* 사진: 문제에 붙은 사진(안 가림) + memo-pics.js의 책 사진(답 가리기에 걸림). 그림이 같은 문제 사진은 한 번만 */
 const mzPS=new Set([31,36,44,52,57]),mzPics=(o,key)=>{const k=LS.split("-")[0],T=(typeof MZPICS!=="undefined"&&MZPICS[k])||[],L=[],sn=new Set();if(typeof MZP==="undefined")return"";
   for(const{q}of o.qs){if(q.img&&!(k==="chim"&&mzPS.has(q.id)))L.push(["q:"+q.id,"문제에 나온 사진",o.qs.length>1?`의지 ${mzNo(q)}번`:""]);if(q.img2)L.push(["q:"+(q.id+1000),"같은 사진, 의련플러스",""]);}
-  T.forEach(([f,t,s,ids],i)=>{if(sn.has(f+t)||!o.qs.some(x=>ids.includes(Number(x.q.id))))return;sn.add(f+t);L.push(["f:"+f,t,s,h=>mzHz("F"+i,h)]);});
+  T.forEach(([f,t,s,ids,top],i)=>{if(sn.has(f+t)||!o.qs.some(x=>ids.includes(Number(x.q.id))))return;sn.add(f+t);L[top?"unshift":"push"](["f:"+f,t,s,h=>mzHz("F"+i,h)]);});
   return MZP.strip(L,`data-op="${key}ph"${(V.op||[]).includes(key+"ph")?" open":""}`);};
+/* 해설 화면: 직접 골라 보낸 사진(다섯째 값이 1)만 선지 바로 밑에. 답을 고르거나 채점한 뒤(reveal)에만 부름 */
+const mzEP=q=>{const T=(typeof MZPICS!=="undefined"&&typeof MZP!=="undefined"&&MZPICS[LS.split("-")[0]])||[],L=T.filter(x=>x[4]&&x[3].includes(Number(q.id))).map(x=>["f:"+x[0],x[1],x[2]]);return L.length?`<div class="mzse">${MZP.strip(L,"")}</div>`:"";};
 const mzCard=(o,key)=>(o.c?mzCardCn(o,key):o.dz?mzCardDz(o,key):mzCardEx(o,key))+mzPics(o,key)+(o.pp||[]).map(i=>mzPT(mzPL()[i],i,o)).join("")+(o.pe||[]).map(([t,x])=>`<p class="wy2" style="margin:8px 2px 0">「${esc(t)}」 표는 의지 ${mzNo(x.q)}번 카드에 있어요.</p>`).join("");
 function mzHTML(n){const L=mzCards(n);if(!L.length)return`<p class="card muted" style="margin:0">틀렸거나 헷갈리거나 외운다고 한 문제가 없습니다. 이 회차에서 따로 외울 것은 없습니다.</p>`;
   /* 종류로 나누지 않고 한 목록. 차례 = 의텐 쪽(의텐에 없는 것은 끝). 위의 딱지를 누르면 그 종류만 */
@@ -130,6 +132,8 @@ document.addEventListener("toggle",e=>{const d=e.target;if(V.v!=="result"||!d.da
 function mzLate(n){const a=mzAt(n),ids=setIds(n),k=mzIds(a,ids).length;for(const t of[700,3000])setTimeout(()=>{if(V.v!=="result"||V.t!=="mem"||V.n!==n||!$("#mzbox")||mzIds(mzAt(n)||a,ids).length===k)return;const y=window.scrollY;render();window.scrollTo(0,y);},t);}
 /* ---------- 앱에 붙이기: 원래 함수를 부른 뒤 화면에 더함 (채점·저장 코드는 안 건드림) ---------- */
 const MZ=window.MZ={init(){const st=document.createElement("style");st.textContent=MZCSS;document.head.appendChild(st);
+  const ex0=explHTML,fq0=fillQImgs;explHTML=function(q,my,cf,reveal){const h=ex0.apply(this,arguments),p=reveal?mzEP(q):"";return p?h.replace("</ul>",()=>"</ul>"+p):h;};
+  fillQImgs=function(){fq0();if(typeof MZP!=="undefined")MZP.fill();};
   const go0=go,cg0=confirmGrade,rr0=renderResult,rh0=renderHome,rs0=renderStudy;let just=false;
   confirmGrade=function(){just=true;try{return cg0.apply(this,arguments);}finally{just=false;}};
   go=function(v){if(just&&v&&v.v==="result")v.t="mem";return go0.apply(this,arguments);};
